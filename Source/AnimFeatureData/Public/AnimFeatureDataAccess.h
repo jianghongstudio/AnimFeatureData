@@ -20,11 +20,7 @@ namespace AnimFeatureDataAccess
 		{
 			return NAME_None;
 		}
-		FString Name = Struct->GetName();
-		if (Name.StartsWith(TEXT("F")))
-		{
-			Name.RightChopInline(1);
-		}
+		const FString Name = Struct->GetName();
 		if (Name.StartsWith(TEXT("AnimFeatureData_")))
 		{
 			return FName(*Name);
@@ -64,38 +60,10 @@ namespace AnimFeatureDataAccess
 
 	inline const void* FindStructPropertyMemory(const UObject* Object, UScriptStruct* Struct)
 	{
-		return FindStructPropertyMemory(const_cast<UObject*>(Object), Struct);
-	}
-
-	inline void ForEachProperty(const UScriptStruct* Struct, TFunctionRef<void(const FProperty*)> InFunc)
-	{
-		if (!Struct)
+		if (FStructProperty* Prop = FindStructProperty(Object, Struct))
 		{
-			return;
+			return Prop->ContainerPtrToValuePtr<void>(Object);
 		}
-		for (TFieldIterator<FProperty> It(Struct); It; ++It)
-		{
-			if (*It)
-			{
-				InFunc(*It);
-			}
-		}
-	}
-
-	inline bool IsBindableProperty(const FProperty* Prop)
-	{
-		if (!Prop || Prop->HasAnyPropertyFlags(CPF_Transient))
-		{
-			return false;
-		}
-		if (Prop->IsA<FBoolProperty>()
-			|| Prop->IsA<FNumericProperty>()
-			|| Prop->IsA<FNameProperty>()
-			|| Prop->IsA<FStrProperty>()
-			|| Prop->IsA<FTextProperty>())
-		{
-			return true;
-		}
-		return Prop->IsA<FStructProperty>();
+		return nullptr;
 	}
 }

@@ -6,21 +6,14 @@
 #include "AnimFeatureDataInterface.h"
 #include "Animation/AnimBlueprint.h"
 #include "Editor.h"
-#include "Features/IModularFeatures.h"
 #include "Misc/CoreDelegates.h"
 #include "FeatureDataAnimBPAccess.h"
-#include "FeatureDataPropertyAccessBinding.h"
 #include "UObject/UObjectGlobals.h"
 
 #define LOCTEXT_NAMESPACE "FAnimFeatureDataUncookedModule"
 
 void FAnimFeatureDataUncookedModule::StartupModule()
 {
-	FeatureDataPropertyAccessBinding = MakeUnique<FFeatureDataPropertyAccessBinding>();
-	IModularFeatures::Get().RegisterModularFeature(
-		TEXT("PropertyAccessBlueprintBinding"),
-		FeatureDataPropertyAccessBinding.Get());
-
 	auto BindPreCompile = [this]()
 	{
 		if (GEditor && !BlueprintPreCompileHandle.IsValid())
@@ -36,7 +29,7 @@ void FAnimFeatureDataUncookedModule::StartupModule()
 	}
 	else
 	{
-		FCoreDelegates::OnPostEngineInit.AddLambda(BindPreCompile);
+		PostEngineInitHandle = FCoreDelegates::OnPostEngineInit.AddLambda(BindPreCompile);
 	}
 
 	ObjectPropertyChangedHandle = FCoreUObjectDelegates::OnObjectPropertyChanged.AddRaw(
@@ -51,18 +44,16 @@ void FAnimFeatureDataUncookedModule::ShutdownModule()
 		ObjectPropertyChangedHandle.Reset();
 	}
 
+	if (PostEngineInitHandle.IsValid())
+	{
+		FCoreDelegates::OnPostEngineInit.Remove(PostEngineInitHandle);
+		PostEngineInitHandle.Reset();
+	}
+
 	if (BlueprintPreCompileHandle.IsValid() && GEditor)
 	{
 		GEditor->OnBlueprintPreCompile().Remove(BlueprintPreCompileHandle);
 		BlueprintPreCompileHandle.Reset();
-	}
-
-	if (FeatureDataPropertyAccessBinding)
-	{
-		IModularFeatures::Get().UnregisterModularFeature(
-			TEXT("PropertyAccessBlueprintBinding"),
-			FeatureDataPropertyAccessBinding.Get());
-		FeatureDataPropertyAccessBinding.Reset();
 	}
 }
 

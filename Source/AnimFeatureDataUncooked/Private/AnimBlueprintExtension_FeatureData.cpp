@@ -14,6 +14,33 @@
 
 namespace AnimBlueprintExtension_FeatureData_Private
 {
+	static constexpr int32 MaxDeferredStructuralModifyRetries = 8;
+
+	static void ScheduleDeferredStructuralModify(TWeakObjectPtr<UAnimBlueprint> WeakBP, int32 RetryCount)
+	{
+		if (!GEditor || RetryCount >= MaxDeferredStructuralModifyRetries)
+		{
+			return;
+		}
+
+		GEditor->GetTimerManager()->SetTimerForNextTick(FTimerDelegate::CreateLambda(
+			[WeakBP, RetryCount]()
+			{
+				UAnimBlueprint* BP = WeakBP.Get();
+				if (!BP)
+				{
+					return;
+				}
+				if (BP->bBeingCompiled || BP->bQueuedForCompilation)
+				{
+					ScheduleDeferredStructuralModify(WeakBP, RetryCount + 1);
+					return;
+				}
+				UAnimBlueprintExtension::RequestExtension<UAnimBlueprintExtension_FeatureData>(BP);
+				FBlueprintEditorUtils::MarkBlueprintAsStructurallyModified(BP);
+			}));
+	}
+
 	static bool SyncNewVariables(
 		UAnimBlueprint* AnimBlueprint,
 		const TArray<TObjectPtr<UScriptStruct>>* TypesOverride)
@@ -49,10 +76,8 @@ namespace AnimBlueprintExtension_FeatureData_Private
 
 			const bool bIsFeatureDataMirror =
 				VarStr.StartsWith(FeatureDataAnimBPAccess::MirrorVarPrefix, ESearchCase::IgnoreCase);
-			const bool bIsLegacySharedMemoryMirror =
-				VarStr.StartsWith(TEXT("AnimSharedMemory_"), ESearchCase::IgnoreCase);
 
-			if ((bIsFeatureDataMirror && !WantedWholeVars.Contains(VarName)) || bIsLegacySharedMemoryMirror)
+			if (bIsFeatureDataMirror && !WantedWholeVars.Contains(VarName))
 			{
 				AnimBlueprint->Modify();
 				AnimBlueprint->NewVariables.RemoveAt(Index);
@@ -60,6 +85,8 @@ namespace AnimBlueprintExtension_FeatureData_Private
 				bChanged = true;
 			}
 		}
+
+		const FText FeatureDataCategory = FText::FromString(TEXT("FeatureData"));
 
 		for (UScriptStruct* Struct : *Types)
 		{
@@ -96,7 +123,7 @@ namespace AnimBlueprintExtension_FeatureData_Private
 					NewVar.VarType = StructType;
 					NewVar.PropertyFlags |= DesiredFlags;
 					NewVar.PropertyFlags &= ~ClearFlags;
-					NewVar.Category = FText::FromString(TEXT("FeatureData"));
+					NewVar.Category = FeatureDataCategory;
 					NewVar.ReplicationCondition = COND_None;
 					AnimBlueprint->NewVariables.Add(NewVar);
 					bChanged = true;
@@ -107,12 +134,18 @@ namespace AnimBlueprintExtension_FeatureData_Private
 			if (AnimBlueprint->NewVariables.IsValidIndex(Index))
 			{
 				FBPVariableDescription& VarDesc = AnimBlueprint->NewVariables[Index];
-				VarDesc.Category = FText::FromString(TEXT("FeatureData"));
+				const FEdGraphPinType OldVarType = VarDesc.VarType;
+				const FText OldCategory = VarDesc.Category;
+				const uint64 BeforeFlags = VarDesc.PropertyFlags;
+
+				VarDesc.Category = FeatureDataCategory;
 				VarDesc.VarType = StructType;
-				const uint64 Before = VarDesc.PropertyFlags;
 				VarDesc.PropertyFlags |= DesiredFlags;
 				VarDesc.PropertyFlags &= ~ClearFlags;
-				if (VarDesc.PropertyFlags != Before)
+
+				if (VarDesc.PropertyFlags != BeforeFlags
+					|| VarDesc.VarType != OldVarType
+					|| !VarDesc.Category.EqualTo(OldCategory))
 				{
 					bChanged = true;
 				}
@@ -143,17 +176,8 @@ UAnimBlueprintExtension_FeatureData* UAnimBlueprintExtension_FeatureData::SyncFe
 		}
 		else if (GEditor)
 		{
-			TWeakObjectPtr<UAnimBlueprint> WeakBP(AnimBlueprint);
-			GEditor->GetTimerManager()->SetTimerForNextTick(FTimerDelegate::CreateLambda([WeakBP]()
-			{
-				UAnimBlueprint* BP = WeakBP.Get();
-				if (!BP || BP->bBeingCompiled || BP->bQueuedForCompilation)
-				{
-					return;
-				}
-				RequestExtension<UAnimBlueprintExtension_FeatureData>(BP);
-				FBlueprintEditorUtils::MarkBlueprintAsStructurallyModified(BP);
-			}));
+			AnimBlueprintExtension_FeatureData_Private::ScheduleDeferredStructuralModify(
+				AnimBlueprint, 0);
 		}
 	}
 

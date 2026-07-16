@@ -44,9 +44,6 @@ protected:
 	/** 清空槽表。由 NativeUninitializeAnimation 调用。 */
 	virtual void ResetFeatureData();
 
-	virtual FInstancedStruct* GetFeatureData(UScriptStruct* InStruct) override;
-	virtual const FInstancedStruct* GetFeatureData(UScriptStruct* InStruct) const override;
-
 	virtual void NativeInitializeAnimation() override;
 	virtual void NativeUninitializeAnimation() override;
 

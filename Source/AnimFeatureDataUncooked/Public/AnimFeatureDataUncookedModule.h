@@ -4,8 +4,6 @@
 
 #include "Modules/ModuleManager.h"
 
-class FFeatureDataPropertyAccessBinding;
-
 class FAnimFeatureDataUncookedModule : public IModuleInterface
 {
 public:
@@ -16,7 +14,7 @@ private:
 	void HandleBlueprintPreCompile(UBlueprint* Blueprint);
 	void HandleObjectPropertyChanged(UObject* Object, FPropertyChangedEvent& PropertyChangedEvent);
 
-	TUniquePtr<FFeatureDataPropertyAccessBinding> FeatureDataPropertyAccessBinding;
 	FDelegateHandle BlueprintPreCompileHandle;
 	FDelegateHandle ObjectPropertyChangedHandle;
+	FDelegateHandle PostEngineInitHandle;
 };

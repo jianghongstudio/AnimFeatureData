@@ -25,7 +25,7 @@ struct ANIMFEATUREDATA_API FAnimFeatureDataSlot
 
 	bool UsesExternalProperty() const { return ExternalProperty != nullptr; }
 
-	void* GetMemory(UObject* Owner) const
+	void* GetMemory(UObject* Owner)
 	{
 		if (ExternalProperty && Owner)
 		{
@@ -33,13 +33,21 @@ struct ANIMFEATUREDATA_API FAnimFeatureDataSlot
 		}
 		if (OwnedData.IsValid())
 		{
-			return const_cast<uint8*>(OwnedData.GetMemory());
+			return OwnedData.GetMutableMemory();
 		}
 		return nullptr;
 	}
 
 	const void* GetMemory(const UObject* Owner) const
 	{
-		return GetMemory(const_cast<UObject*>(Owner));
+		if (ExternalProperty && Owner)
+		{
+			return ExternalProperty->ContainerPtrToValuePtr<void>(Owner);
+		}
+		if (OwnedData.IsValid())
+		{
+			return OwnedData.GetMemory();
+		}
+		return nullptr;
 	}
 };

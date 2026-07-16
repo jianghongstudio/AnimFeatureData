@@ -1,7 +1,7 @@
 # FeatureData 概览
 
 > **角色**：可拔插功能数据 + AnimBP 整包镜像 Fast Path（原 SharedMemory 更名）。
-> **何时阅读**：改 Register / Sync / Binding。
+> **何时阅读**：改 Register / Sync / AnimBP 镜像绑定。
 > **相关源码**：`AnimFeatureDataSlot.h`、`AnimInstance_FeatureData.h`、`AnimBlueprintExtension_FeatureData.*`
 > **最后更新**：2026-07-16
 
@@ -36,7 +36,7 @@
 
 - `DefaultFeatureDataTypes`（`UAnimInstance_FeatureData`）
 - `SyncFeatureDataVariables`：Class Defaults 变更 / `HandleBeginCompilation` / PreCompile
-- Binding：`{AnimFeatureData_Struct, Field}`
+- AnimBP 绑定：标准 Properties / Property Access，路径为镜像变量 `AnimFeatureData_*` 及其字段
 
 ## 接入
 

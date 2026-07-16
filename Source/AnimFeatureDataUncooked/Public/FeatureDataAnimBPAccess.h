@@ -13,8 +13,6 @@ namespace FeatureDataAnimBPAccess
 {
 	using AnimFeatureDataAccess::MirrorVarPrefix;
 	using AnimFeatureDataAccess::MakeMirrorVarName;
-	using AnimFeatureDataAccess::ForEachProperty;
-	using AnimFeatureDataAccess::IsBindableProperty;
 
 	inline const FName DefaultFeatureDataTypesPropName(TEXT("DefaultFeatureDataTypes"));
 
@@ -66,49 +64,5 @@ namespace FeatureDataAnimBPAccess
 			}
 		}
 		return nullptr;
-	}
-
-	inline void ForEachDefaultFeatureDataType(
-		const UAnimBlueprint* AnimBlueprint,
-		TFunctionRef<void(UScriptStruct*)> InFunc)
-	{
-		const TArray<TObjectPtr<UScriptStruct>>* Types = GetDefaultFeatureDataTypes(AnimBlueprint);
-		if (!Types)
-		{
-			return;
-		}
-		for (UScriptStruct* Struct : *Types)
-		{
-			if (Struct)
-			{
-				InFunc(Struct);
-			}
-		}
-	}
-
-	inline void ForEachDefaultFeatureDataBindableProperty(
-		const UAnimBlueprint* AnimBlueprint,
-		TFunctionRef<void(UScriptStruct*, const FProperty*)> InFunc)
-	{
-		ForEachDefaultFeatureDataType(AnimBlueprint, [&InFunc](UScriptStruct* Struct)
-		{
-			ForEachProperty(Struct, [Struct, &InFunc](const FProperty* Prop)
-			{
-				if (IsBindableProperty(Prop))
-				{
-					InFunc(Struct, Prop);
-				}
-			});
-		});
-	}
-
-	inline TArray<FString> MakeMirrorPropertyPath(const UScriptStruct* Struct, const FProperty* Prop)
-	{
-		const FName VarName = MakeMirrorVarName(Struct);
-		if (VarName.IsNone() || !Prop)
-		{
-			return {};
-		}
-		return TArray<FString>{ VarName.ToString(), Prop->GetName() };
 	}
 }

@@ -1,7 +1,7 @@
 # AnimFeatureData
 
 > **角色**：AnimInstance 可拔插功能数据（Feature Data）插件索引。
-> **何时阅读**：接入 FeatureData、改 Slot/Sync/Binding 时。
+> **何时阅读**：接入 FeatureData、改 Slot/Sync 时。
 > **相关文档**：[.Knowledges/01-overview.md](.Knowledges/01-overview.md)
 > **最后更新**：2026-07-16
 
@@ -15,7 +15,7 @@
 | 模块 | 类型 | 职责 |
 |------|------|------|
 | `AnimFeatureData` | Runtime | `IAnimFeatureDataInterface`、`UAnimInstance_FeatureData`、Slot/Access |
-| `AnimFeatureDataUncooked` | UncookedOnly | Extension Sync、Pin Binding、Property Access 菜单 |
+| `AnimFeatureDataUncooked` | UncookedOnly | Extension Sync（AnimBP `AnimFeatureData_*` 镜像变量） |
 
 ## 改造状态
 

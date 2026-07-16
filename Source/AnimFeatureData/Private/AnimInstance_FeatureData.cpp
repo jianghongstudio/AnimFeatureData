@@ -37,33 +37,17 @@ void UAnimInstance_FeatureData::InitFeatureData()
 	}
 }
 
-FInstancedStruct* UAnimInstance_FeatureData::GetFeatureData(UScriptStruct* InStruct)
-{
-	return const_cast<FInstancedStruct*>(
-		static_cast<const UAnimInstance_FeatureData*>(this)->GetFeatureData(InStruct));
-}
-
-const FInstancedStruct* UAnimInstance_FeatureData::GetFeatureData(UScriptStruct* InStruct) const
+void* UAnimInstance_FeatureData::GetFeatureDataMemory(UScriptStruct* InStruct)
 {
 	if (!InStruct)
 	{
 		return nullptr;
 	}
-	if (const FAnimFeatureDataSlot* Slot = FeatureData.Find(InStruct))
+	if (FAnimFeatureDataSlot* Slot = FeatureData.Find(InStruct))
 	{
-		if (!Slot->UsesExternalProperty() && Slot->OwnedData.IsValid()
-			&& Slot->OwnedData.GetScriptStruct() == InStruct)
-		{
-			return &Slot->OwnedData;
-		}
+		return Slot->GetMemory(this);
 	}
 	return nullptr;
-}
-
-void* UAnimInstance_FeatureData::GetFeatureDataMemory(UScriptStruct* InStruct)
-{
-	return const_cast<void*>(
-		static_cast<const UAnimInstance_FeatureData*>(this)->GetFeatureDataMemory(InStruct));
 }
 
 const void* UAnimInstance_FeatureData::GetFeatureDataMemory(UScriptStruct* InStruct) const
