@@ -13,12 +13,20 @@ namespace AnimFeatureDataAccess
 {
 	inline const TCHAR* MirrorVarPrefix = TEXT("AnimFeatureData_");
 
-	/** AnimBP / Generated 上的整包变量名：AnimFeatureData_AnimLocomotionContext */
+	/** AnimBP / Generated 上的整包变量名。优先 USTRUCT meta FeatureDataMirrorName，否则 AnimFeatureData_<StructName>。 */
 	inline FName MakeMirrorVarName(const UScriptStruct* Struct)
 	{
 		if (!Struct)
 		{
 			return NAME_None;
+		}
+		if (Struct->HasMetaData(TEXT("FeatureDataMirrorName")))
+		{
+			const FString CustomMirrorName = Struct->GetMetaData(TEXT("FeatureDataMirrorName"));
+			if (!CustomMirrorName.IsEmpty())
+			{
+				return FName(*CustomMirrorName);
+			}
 		}
 		const FString Name = Struct->GetName();
 		if (Name.StartsWith(TEXT("AnimFeatureData_")))

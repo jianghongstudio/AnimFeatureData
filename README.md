@@ -108,7 +108,7 @@ flowchart LR
 
 - 玩法数据用 `USTRUCT`，运行时以 `UScriptStruct*` 为键注册。  
 - `T::StaticStruct()` 取得类型元数据；`GetFeatureDataPtr<T>()` 再 `static_cast` 回具体类型。  
-- 镜像变量名由 `Struct->GetName()` 生成（`AnimFeatureData_` + Name），**不再**剥离前导 `F`。
+- 镜像变量名：优先 USTRUCT meta `FeatureDataMirrorName`（短名，如 `AnimFastPath_Locomotion`）；否则 `AnimFeatureData_` + `Struct->GetName()`（**不再**剥离前导 `F`）。
 
 ### 3. `FInstancedStruct`（StructUtils）
 

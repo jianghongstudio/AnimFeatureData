@@ -71,11 +71,21 @@ namespace AnimBlueprintExtension_FeatureData_Private
 
 		for (int32 Index = AnimBlueprint->NewVariables.Num() - 1; Index >= 0; --Index)
 		{
-			const FName VarName = AnimBlueprint->NewVariables[Index].VarName;
+			const FBPVariableDescription& VarDesc = AnimBlueprint->NewVariables[Index];
+			const FName VarName = VarDesc.VarName;
 			const FString VarStr = VarName.ToString();
 
-			const bool bIsFeatureDataMirror =
+			bool bIsFeatureDataMirror =
 				VarStr.StartsWith(FeatureDataAnimBPAccess::MirrorVarPrefix, ESearchCase::IgnoreCase);
+			// FeatureDataMirrorName 短名：变量类型对应的镜像名与变量名一致时也视为 FeatureData 镜像
+			if (!bIsFeatureDataMirror
+				&& VarDesc.VarType.PinCategory == UEdGraphSchema_K2::PC_Struct)
+			{
+				if (const UScriptStruct* Struct = Cast<UScriptStruct>(VarDesc.VarType.PinSubCategoryObject.Get()))
+				{
+					bIsFeatureDataMirror = FeatureDataAnimBPAccess::MakeMirrorVarName(Struct) == VarName;
+				}
+			}
 
 			if (bIsFeatureDataMirror && !WantedWholeVars.Contains(VarName))
 			{

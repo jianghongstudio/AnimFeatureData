@@ -12,7 +12,7 @@
 |------|------|
 | 功能可拔、数据不可拔 | 数据以 `UScriptStruct` 槽存在，随 Register 入表 |
 | 玩法穿透核心 AnimInstance | 核心不堆玩法成员；经 `IAnimFeatureDataInterface` 访问 |
-| AnimBP 要 Fast Path | Sync 生成整包镜像 UPROPERTY；标准 Properties 绑定字段 |
+| AnimBP 要 Fast Path | Sync 生成整包镜像 UPROPERTY（默认 `AnimFeatureData_<Struct>`，或 meta `FeatureDataMirrorName` 短名）；标准 Properties 绑定字段 |
 
 ## 模型
 
