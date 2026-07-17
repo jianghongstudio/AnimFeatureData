@@ -4,7 +4,7 @@
 > **何时阅读**：改 Register / Sync / 接入新类型。  
 > **相关源码**：`AnimFeatureDataSlot.h`、`AnimInstance_FeatureData.*`、`AnimBlueprintExtension_FeatureData.*`  
 > **相关文档**：[00-routing.md](00-routing.md)、[10-runtime.md](10-runtime.md)、[20-editor-sync.md](20-editor-sync.md)  
-> **最后更新**：2026-07-16
+> **最后更新**：2026-07-17
 
 ## 要解决什么
 
@@ -13,24 +13,26 @@
 | 功能可拔、数据不可拔 | 数据以 `UScriptStruct` 槽存在，随 Register 入表 |
 | 玩法穿透核心 AnimInstance | 核心不堆玩法成员；经 `IAnimFeatureDataInterface` 访问 |
 | AnimBP 要 Fast Path | Sync 生成整包镜像 UPROPERTY（默认 `Struct->GetName()`，或 meta `FeatureDataMirrorName`）；标准 Properties 绑定字段 |
+| 派生扩展 | 同一继承链**只留一条最具体槽**；`GetFeatureDataPtr<Base>()` 可落到 Ex |
 
 ## 模型
 
-`TMap<TObjectPtr<UScriptStruct>, FAnimFeatureDataSlot>`（`Transient`）：Register **始终入表**。
+`FeatureDataSlots` + `FeatureDataIndex`（类型→下标）：同链一份载荷；Register 把 Base/Ex 写入 Index；**Get → `CachedMemory`**。
 
 | 槽 | 条件 | 内存 |
 |----|------|------|
-| External | 存在镜像整包 `FStructProperty`（名=`MakeMirrorVarName`） | `ExternalProperty->ContainerPtrToValuePtr(Owner)` |
-| Owned | 无对应属性 | `OwnedData`（`FInstancedStruct`） |
+| External | 存在镜像整包 `FStructProperty` | `ExternalProperty→` 缓存进 `CachedMemory` |
+| Owned | 无对应属性 | `OwnedData` 缓存进 `CachedMemory` |
 
-访问：`GetFeatureDataPtr<T>()` → `GetFeatureDataMemory(T::StaticStruct())` → `Slot.GetMemory(this)`。  
-无每帧拷贝、无 AnimSubsystem。
+访问：`GetFeatureDataPtr<T>()` → `Index.Find` → `CachedMemory`。  
+无每帧拷贝、无 AnimSubsystem。详情见 [10-runtime.md](10-runtime.md)。
 
 **设计约定**：
 
-- `DefaultFeatureDataTypes` → Init 时 Register；通常应有镜像 → External（需 AnimBP 已 Sync 并编译）。  
-- 仅运行时 `RegisterFeatureData`（如 State 的 `FeatureDataTypesRequested`）且无镜像 → Owned。  
-- 已存在的槽 **不会** 从 Owned 升级为 External（early-return）；依赖 Init 时属性已存在。
+- `DefaultFeatureDataTypes` → Init 时 Register；需要派生能力时挂**叶子类型**；通常应有镜像 → External。  
+- 仅运行时 `RegisterFeatureData`（如 State 的 `FeatureDataTypesRequested`）可 Request Base；若已有 Ex 则 Index 已含 Base，直接忽略。  
+- Owned Base 上再 Register Ex → **原地升级** + Index 写入 Ex。  
+- External Base 上再 Register Ex → **拒绝并报错**（镜像无法原地容纳派生）；应改 Default 挂 Ex。
 
 ## 生命周期（基类自管）
 

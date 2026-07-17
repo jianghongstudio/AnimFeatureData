@@ -35,6 +35,15 @@ namespace AnimFeatureDataAccess
 		return FName(*Struct->GetName());
 	}
 
+	inline bool IsCompatibleStructProperty(const FStructProperty* Prop, const UScriptStruct* Struct)
+	{
+		if (!Prop || !Prop->Struct || !Struct)
+		{
+			return false;
+		}
+		return Prop->Struct == Struct || Prop->Struct->IsChildOf(Struct);
+	}
+
 	inline FStructProperty* FindStructProperty(const UObject* Object, UScriptStruct* Struct)
 	{
 		if (!Object || !Struct)
@@ -48,7 +57,7 @@ namespace AnimFeatureDataAccess
 		}
 		if (FStructProperty* Prop = FindFProperty<FStructProperty>(Object->GetClass(), VarName))
 		{
-			if (Prop->Struct == Struct)
+			if (IsCompatibleStructProperty(Prop, Struct))
 			{
 				return Prop;
 			}

@@ -9,9 +9,9 @@
 #include "AnimInstance_FeatureData.generated.h"
 
 /**
- * 具备完整 FeatureData 能力的 AnimInstance 基类。
- * NativeInitializeAnimation → InitFeatureData；NativeUninitializeAnimation → ResetFeatureData。
- * 子类在构造或 Class Defaults 配置 DefaultFeatureDataTypes 即可，无需再手动 Init/Reset。
+ * FeatureData AnimInstance 基类。
+ * NativeInitialize → InitFeatureData；NativeUninitialize → ResetFeatureData。
+ * 子类配置 DefaultFeatureDataTypes 即可。
  */
 UCLASS()
 class ANIMFEATUREDATA_API UAnimInstance_FeatureData : public UAnimInstance, public IAnimFeatureDataInterface
@@ -22,8 +22,8 @@ public:
 	UAnimInstance_FeatureData(const FObjectInitializer& ObjectInitializer);
 
 	/**
-	 * Init 时按此列表 RegisterFeatureData（始终入 FeatureData 槽表）。
-	 * AnimBP Sync 生成整包镜像变量时，槽绑定 ExternalProperty；否则 OwnedData。
+	 * Init / Sync 共用的默认类型。
+	 * 同链一份载荷；需要派生时挂叶子类型（Register 会把 Base/Ex 都写入 Index）。
 	 */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "FeatureData")
 	TArray<TObjectPtr<UScriptStruct>> DefaultFeatureDataTypes;
@@ -34,19 +34,40 @@ public:
 	}
 
 	virtual void RegisterFeatureData(UScriptStruct* InStruct) override;
-	virtual void* GetFeatureDataMemory(UScriptStruct* InStruct) override;
-	virtual const void* GetFeatureDataMemory(UScriptStruct* InStruct) const override;
+
+	virtual void* GetFeatureDataMemory(UScriptStruct* InStruct) override
+	{
+		if (const int32* SlotIndex = FeatureDataIndex.Find(InStruct))
+		{
+			return FeatureDataSlots[*SlotIndex].CachedMemory;
+		}
+		return nullptr;
+	}
+
+	virtual const void* GetFeatureDataMemory(UScriptStruct* InStruct) const override
+	{
+		if (const int32* SlotIndex = FeatureDataIndex.Find(InStruct))
+		{
+			return FeatureDataSlots[*SlotIndex].CachedMemory;
+		}
+		return nullptr;
+	}
 
 protected:
-	/** Reset 槽表并按 DefaultFeatureDataTypes 重新 Register。由 NativeInitializeAnimation 调用。 */
 	virtual void InitFeatureData();
-
-	/** 清空槽表。由 NativeUninitializeAnimation 调用。 */
 	virtual void ResetFeatureData();
 
 	virtual void NativeInitializeAnimation() override;
 	virtual void NativeUninitializeAnimation() override;
 
+	void BindSlot(FAnimFeatureDataSlot& Slot, UScriptStruct* InStruct);
+	void IndexTypeChain(UScriptStruct* InStruct, int32 SlotIndex);
+
+	/** 同链唯一载荷。 */
 	UPROPERTY(Transient)
-	TMap<TObjectPtr<UScriptStruct>, FAnimFeatureDataSlot> FeatureData;
+	TArray<FAnimFeatureDataSlot> FeatureDataSlots;
+
+	/** 类型 → 槽下标（含 Super）；Get = Find → CachedMemory。 */
+	UPROPERTY(Transient)
+	TMap<TObjectPtr<UScriptStruct>, int32> FeatureDataIndex;
 };

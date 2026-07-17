@@ -60,14 +60,17 @@ flowchart LR
 5. 转移条件 Pin → Bind → **Properties** → 展开镜像 Struct → 选字段  
 6. C++：`GetFeatureDataPtr<T>()` 或领域 Helper（如 `AnimLocomotionContext::GetMutablePtr`）
 
-**约定**：需要 AnimBP Fast Path 的类型必须进 `DefaultFeatureDataTypes`；仅 State 侧 `FeatureDataTypesRequested` 运行时 Register 的类型会走 Owned，**不会**自动出镜像变量。
+**约定**：
+
+- 需要 AnimBP Fast Path 的类型必须进 `DefaultFeatureDataTypes`；仅 State `FeatureDataTypesRequested` 且无镜像 → Owned。  
+- **派生一份载荷、Index 多类型**：Register 把 Base/Ex 指到同一槽；`Get` = `Find` → `CachedMemory`。需要扩展时在 Default 挂叶子类型（可用 `FeatureDataMirrorName` 对齐旧名）。External Base 上再 Register Ex 会报错拒绝。
 
 ## 源码地图
 
 | 路径 | 内容 |
 |------|------|
 | `AnimFeatureDataInterface.h` | Register / GetDefaultTypes / GetFeatureDataMemory / `GetFeatureDataPtr` |
-| `AnimFeatureDataSlot.h` | 双槽：`ExternalProperty` + `OwnedData` |
+| `AnimFeatureDataSlot.h` | 载荷槽：`CachedMemory` + External / Owned |
 | `AnimFeatureDataAccess.h` | `MakeMirrorVarName`、`FindStructProperty` |
 | `AnimInstance_FeatureData.*` | Init/Reset、槽表、默认类型列表 |
 | `AnimBlueprintExtension_FeatureData.*` | Sync 镜像变量、编译期挂接 |

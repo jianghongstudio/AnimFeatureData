@@ -7,47 +7,46 @@
 #include "UObject/UnrealType.h"
 #include "AnimFeatureDataSlot.generated.h"
 
-/**
- * FeatureData 注册槽：要么绑定 ABP 整包 Struct 属性，要么自持 OwnedData。
- * ExternalProperty 为裸指针（非 UPROPERTY）；Map 本身 Transient。
- */
+/** 一份 FeatureData 载荷；同链多类型经 Index 共享同一槽。 */
 USTRUCT()
 struct ANIMFEATUREDATA_API FAnimFeatureDataSlot
 {
 	GENERATED_BODY()
 
-	/** 非空：内存在 Owner 上的该 Struct 属性（ABP 整包变量）。 */
+	UPROPERTY()
+	TObjectPtr<UScriptStruct> StructType;
+
+	/** Bind 后写入；Get 热路径只读此指针。 */
+	void* CachedMemory = nullptr;
+
 	FStructProperty* ExternalProperty = nullptr;
 
-	/** ExternalProperty 为空时使用。 */
 	UPROPERTY()
 	FInstancedStruct OwnedData;
 
-	bool UsesExternalProperty() const { return ExternalProperty != nullptr; }
+	FORCEINLINE bool IsExternal() const { return ExternalProperty != nullptr; }
 
-	void* GetMemory(UObject* Owner)
+	void Reset()
 	{
-		if (ExternalProperty && Owner)
-		{
-			return ExternalProperty->ContainerPtrToValuePtr<void>(Owner);
-		}
-		if (OwnedData.IsValid())
-		{
-			return OwnedData.GetMutableMemory();
-		}
-		return nullptr;
+		StructType = nullptr;
+		CachedMemory = nullptr;
+		ExternalProperty = nullptr;
+		OwnedData.Reset();
 	}
 
-	const void* GetMemory(const UObject* Owner) const
+	void RefreshCachedMemory(UObject* Owner)
 	{
 		if (ExternalProperty && Owner)
 		{
-			return ExternalProperty->ContainerPtrToValuePtr<void>(Owner);
+			CachedMemory = ExternalProperty->ContainerPtrToValuePtr<void>(Owner);
 		}
-		if (OwnedData.IsValid())
+		else if (OwnedData.IsValid())
 		{
-			return OwnedData.GetMemory();
+			CachedMemory = OwnedData.GetMutableMemory();
 		}
-		return nullptr;
+		else
+		{
+			CachedMemory = nullptr;
+		}
 	}
 };

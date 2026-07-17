@@ -14,9 +14,7 @@ class UAnimFeatureDataInterface : public UInterface
 	GENERATED_BODY()
 };
 
-/**
- * 泛型 FeatureData：Register / DefaultTypes / GetFeatureDataMemory。
- */
+/** FeatureData：Register / DefaultTypes / GetFeatureDataMemory（→ CachedMemory）。 */
 class ANIMFEATUREDATA_API IAnimFeatureDataInterface
 {
 	GENERATED_BODY()
