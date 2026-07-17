@@ -10,7 +10,8 @@
 | Feature 槽 / Slot | `FAnimFeatureDataSlot`：External 或 Owned 二选一 |
 | ExternalProperty | 指向 AnimInstance 上镜像 `FStructProperty*` 的缓存（非 UObject） |
 | OwnedData | 槽内 `FInstancedStruct`，无镜像时使用 |
-| 镜像变量 | AnimBP `NewVariables` 中的 `AnimFeatureData_<StructName>` 整包 Struct 属性 |
+| 镜像变量 | AnimBP `NewVariables` 中的整包 Struct 属性；默认=`Struct->GetName()`，或 meta `FeatureDataMirrorName` |
+| FeatureDataMirrorName | USTRUCT meta：AnimBP 镜像变量的完整名字（换类型时用来对齐旧变量名） |
 | Sync | 按 `DefaultFeatureDataTypes` 增删镜像变量并 Mark 结构性修改 |
 | `DefaultFeatureDataTypes` | Init / Sync 共用的默认类型列表 |
 | `FeatureDataTypesRequested` | ASM State 侧声明；InitializeState 时 Register（本插件不 Sync） |

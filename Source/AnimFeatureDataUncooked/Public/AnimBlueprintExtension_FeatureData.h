@@ -16,7 +16,7 @@ class ANIMFEATUREDATAUNCOOKED_API UAnimBlueprintExtension_FeatureData : public U
 
 public:
 	/**
-	 * 按 DefaultFeatureDataTypes 增删 AnimFeatureData_* 整包变量。
+	 * 按 DefaultFeatureDataTypes 增删整包 FeatureData 镜像变量。
 	 * @param TypesOverride 若非空则用这份列表，否则从 GeneratedClass CDO 读取。
 	 */
 	static UAnimBlueprintExtension_FeatureData* SyncFeatureDataVariables(

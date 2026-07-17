@@ -23,7 +23,7 @@ public:
 
 	/**
 	 * Init 时按此列表 RegisterFeatureData（始终入 FeatureData 槽表）。
-	 * AnimBP Sync 生成 AnimFeatureData_* 整包变量时，槽绑定 ExternalProperty；否则 OwnedData。
+	 * AnimBP Sync 生成整包镜像变量时，槽绑定 ExternalProperty；否则 OwnedData。
 	 */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "FeatureData")
 	TArray<TObjectPtr<UScriptStruct>> DefaultFeatureDataTypes;

@@ -75,19 +75,20 @@ namespace AnimBlueprintExtension_FeatureData_Private
 			const FName VarName = VarDesc.VarName;
 			const FString VarStr = VarName.ToString();
 
-			bool bIsFeatureDataMirror =
-				VarStr.StartsWith(FeatureDataAnimBPAccess::MirrorVarPrefix, ESearchCase::IgnoreCase);
-			// FeatureDataMirrorName 短名：变量类型对应的镜像名与变量名一致时也视为 FeatureData 镜像
-			if (!bIsFeatureDataMirror
-				&& VarDesc.VarType.PinCategory == UEdGraphSchema_K2::PC_Struct)
+			bool bIsFeatureDataMirror = false;
+			if (VarDesc.VarType.PinCategory == UEdGraphSchema_K2::PC_Struct)
 			{
 				if (const UScriptStruct* Struct = Cast<UScriptStruct>(VarDesc.VarType.PinSubCategoryObject.Get()))
 				{
 					bIsFeatureDataMirror = FeatureDataAnimBPAccess::MakeMirrorVarName(Struct) == VarName;
 				}
 			}
+			// 清理旧约定遗留的 AnimFeatureData_* 前缀变量
+			const bool bIsLegacyPrefixedMirror =
+				VarStr.StartsWith(FeatureDataAnimBPAccess::LegacyMirrorVarPrefix, ESearchCase::IgnoreCase);
 
-			if (bIsFeatureDataMirror && !WantedWholeVars.Contains(VarName))
+			if (bIsLegacyPrefixedMirror
+				|| (bIsFeatureDataMirror && !WantedWholeVars.Contains(VarName)))
 			{
 				AnimBlueprint->Modify();
 				AnimBlueprint->NewVariables.RemoveAt(Index);

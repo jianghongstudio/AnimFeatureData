@@ -10,17 +10,19 @@
 `SyncFeatureDataVariables(AnimBlueprint, TypesOverride?)`：
 
 1. 解析类型列表：`TypesOverride` 或从 GeneratedClass / Skeleton / Parent CDO 读 `DefaultFeatureDataTypes`。  
-2. 删除：识别为 FeatureData 镜像但不在 Wanted 集合中的 `NewVariables`（及变量节点）。  
+2. 删除：识别为 FeatureData 镜像但不在 Wanted 集合中的 `NewVariables`（及变量节点）；另清遗留 `AnimFeatureData_*` 前缀变量。  
 3. 添加 / 校正：为每个类型确保存在整包 Struct 变量；Category=`FeatureData`；Flags 含 Edit + BlueprintVisible。  
 4. 若有变更：`MarkBlueprintAsStructurallyModified`（编译中则 NextTick 有限次重试，最多 8 次）。
 
 镜像名：`AnimFeatureDataAccess::MakeMirrorVarName`：
 
-1. 若 USTRUCT 有 meta **`FeatureDataMirrorName`** → 使用该短名（例：`AnimFastPath_Locomotion`）。  
-2. 否则若 `Struct->GetName()` 已以 `AnimFeatureData_` 开头 → 原样使用。  
-3. 否则 → `AnimFeatureData_` + `Struct->GetName()`（不剥前导 `F`）。
+1. 若 USTRUCT 有 meta **`FeatureDataMirrorName`** → 使用该完整变量名（例：`AnimFastPath_Locomotion`）。  
+2. 否则 → `Struct->GetName()`（例：`AnimLocomotionContext`）。
 
-删除识别：名以 `AnimFeatureData_` 开头，**或**变量类型的 `MakeMirrorVarName` 与变量名一致（覆盖短名镜像）。
+删除识别：
+
+- 变量类型的 `MakeMirrorVarName` 与变量名一致，且不在 Wanted 中；或  
+- 名以旧前缀 `AnimFeatureData_` 开头（迁移清理）。
 
 ## 何时触发
 
@@ -36,7 +38,7 @@
 
 1. 确保类型在 `DefaultFeatureDataTypes` 且 AnimBP 已编译出镜像。  
 2. 打开转移条件等 Details → Binding / Pin。  
-3. **Properties** → 找到 `Anim Feature Data …` 整包 → 展开字段（如 `bIsJumping`）。  
+3. **Properties** → 找到镜像整包（如 `Anim Locomotion Context`）→ 展开字段。  
 
 本插件**不再**提供自定义「FeatureData \| Struct \| Field」Pin Binding 菜单；Properties 路径足够。
 

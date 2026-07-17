@@ -15,7 +15,7 @@
 本插件的做法：
 
 1. **运行时**：用 `UScriptStruct` 类型槽（`FAnimFeatureDataSlot`）挂可拔插数据  
-2. **编辑器**：按 `DefaultFeatureDataTypes` 在 AnimBP 上自动生成 `AnimFeatureData_*` **整包镜像变量**，供标准 Properties / Property Access 绑定  
+2. **编辑器**：按 `DefaultFeatureDataTypes` 在 AnimBP 上自动生成**整包镜像变量**（名见下），供标准 Properties / Property Access 绑定  
 3. **无 AnimSubsystem**：数据就在 AnimInstance 上（镜像 UPROPERTY 或 Owned `FInstancedStruct`）
 
 领域 Struct（如 `FAnimLocomotionContext`）仍定义在 **AnimStateMachine**；本插件只提供泛型内核。
@@ -39,7 +39,7 @@ flowchart LR
   Slot -->|否| Own[OwnedData FInstancedStruct]
   Ext --> Ptr[GetFeatureDataPtr]
   Own --> Ptr
-  Sync[Uncooked Sync] --> Mirror[AnimFeatureData_Xxx 变量]
+  Sync[Uncooked Sync] --> Mirror[镜像变量 StructName 或 FeatureDataMirrorName]
   Mirror --> Ext
   Bind[AnimBP Properties 绑定] --> Mirror
 ```
@@ -47,7 +47,7 @@ flowchart LR
 | 名称 | 含义 |
 |------|------|
 | FeatureData | 挂在 AnimInstance 上的可拔插 USTRUCT 数据 |
-| External 槽 | 有 `AnimFeatureData_<StructName>` 属性时，直接读写该属性内存（Fast Path 同源） |
+| External 槽 | 有同名镜像 `FStructProperty` 时，直接读写该属性内存（Fast Path 同源） |
 | Owned 槽 | 无镜像时，槽内自持 `FInstancedStruct`（典型：仅运行时 `RegisterFeatureData`） |
 | Sync | 编辑器按类型列表增删 AnimBP `NewVariables` 中的镜像变量 |
 
@@ -56,7 +56,7 @@ flowchart LR
 1. AnimInstance 继承 `UAnimInstance_FeatureData`（或自行实现 `IAnimFeatureDataInterface`）  
 2. 在构造函数或 Class Defaults 配置 `DefaultFeatureDataTypes`  
 3. 项目 / 其它插件依赖并启用 `AnimFeatureData`  
-4. 打开对应 AnimBP 编译一次：应出现 `AnimFeatureData_*` 变量  
+4. 打开对应 AnimBP 编译一次：应出现镜像变量（默认=`Struct->GetName()`）  
 5. 转移条件 Pin → Bind → **Properties** → 展开镜像 Struct → 选字段  
 6. C++：`GetFeatureDataPtr<T>()` 或领域 Helper（如 `AnimLocomotionContext::GetMutablePtr`）
 
@@ -68,7 +68,7 @@ flowchart LR
 |------|------|
 | `AnimFeatureDataInterface.h` | Register / GetDefaultTypes / GetFeatureDataMemory / `GetFeatureDataPtr` |
 | `AnimFeatureDataSlot.h` | 双槽：`ExternalProperty` + `OwnedData` |
-| `AnimFeatureDataAccess.h` | 镜像名 `AnimFeatureData_`、`FindStructProperty` |
+| `AnimFeatureDataAccess.h` | `MakeMirrorVarName`、`FindStructProperty` |
 | `AnimInstance_FeatureData.*` | Init/Reset、槽表、默认类型列表 |
 | `AnimBlueprintExtension_FeatureData.*` | Sync 镜像变量、编译期挂接 |
 | `FeatureDataAnimBPAccess.h` | 从 AnimBP CDO / Parent 读 `DefaultFeatureDataTypes` |
@@ -108,7 +108,7 @@ flowchart LR
 
 - 玩法数据用 `USTRUCT`，运行时以 `UScriptStruct*` 为键注册。  
 - `T::StaticStruct()` 取得类型元数据；`GetFeatureDataPtr<T>()` 再 `static_cast` 回具体类型。  
-- 镜像变量名：优先 USTRUCT meta `FeatureDataMirrorName`（短名，如 `AnimFastPath_Locomotion`）；否则 `AnimFeatureData_` + `Struct->GetName()`（**不再**剥离前导 `F`）。
+- 镜像变量名：优先 USTRUCT meta `FeatureDataMirrorName`（完整变量名）；否则 `Struct->GetName()`（无 `AnimFeatureData_` 前缀）。
 
 ### 3. `FInstancedStruct`（StructUtils）
 
