@@ -47,7 +47,7 @@ GetFeatureDataMemory(Requested)
 | 无关类型 | — | 新开一槽 |
 
 **External Base → Ex 被拒绝的原因**：镜像 UPROPERTY 按基类布局分配，不能原地容纳派生。  
-**正确做法**：在 `DefaultFeatureDataTypes` 挂派生类型，Sync/编译 AnimBP；可用 `FeatureDataMirrorName` 对齐旧变量名。
+**正确做法**：在 `DefaultFeatureDataTypes` 挂派生类型，Sync/编译 AnimBP；Sync 会把 Base 镜像升级为 Ex 并 Rename 图内路径。
 
 `GetFeatureDataPtr<Ex>()` 在仅注册 Base 时仍为 `nullptr`（Index 无 Ex 键）。
 

@@ -16,19 +16,14 @@
 `SyncFeatureDataVariables(AnimBlueprint, TypesOverride?)`：
 
 1. 解析类型列表：`TypesOverride` 或从 GeneratedClass / Skeleton / Parent CDO 读 `DefaultFeatureDataTypes`。  
-2. 删除：识别为 FeatureData 镜像但不在 Wanted 集合中的 `NewVariables`（及变量节点）；另清遗留 `AnimFeatureData_*` 前缀变量。  
-3. 添加 / 校正：为每个类型确保存在整包 Struct 变量；Category=`FeatureData`；Flags 含 Edit + BlueprintVisible。  
-4. 若有变更：`MarkBlueprintAsStructurallyModified`（编译中则 NextTick 有限次重试，最多 8 次）。
+2. **Upgrade**：对每个 Wanted `Ex`，若已有 Base 镜像（类型为 Super，或变量名=某个 Super 的 `GetName()`）：  
+   - `VarType` 改为 Ex；  
+   - 若名 ≠ `Ex->GetName()`，`FBlueprintEditorUtils::RenameMemberVariable` 重定向图内路径。  
+3. **Delete**：识别为 FeatureData 镜像（Struct 类型且名=`Struct->GetName()`）但不在 Wanted 中的变量（及变量节点）。  
+4. **Add / 校正**：为每个仍缺的类型新建整包变量；Category=`FeatureData`；Flags 含 Edit + BlueprintVisible。  
+5. 若有变更：`MarkBlueprintAsStructurallyModified`（编译中则 NextTick 有限次重试，最多 8 次）。
 
-镜像名：`AnimFeatureDataAccess::MakeMirrorVarName`：
-
-1. 若 USTRUCT 有 meta **`FeatureDataMirrorName`** → 使用该完整变量名（例：`MyFastPathFlags`）。  
-2. 否则 → `Struct->GetName()`（例：自定义 `FMyFeature` → 变量名 `MyFeature`）。
-
-删除识别：
-
-- 变量类型的 `MakeMirrorVarName` 与变量名一致，且不在 Wanted 中；或  
-- 名以旧前缀 `AnimFeatureData_` 开头（迁移清理）。
+镜像名：`AnimFeatureDataAccess::MakeMirrorVarName` → **始终** `Struct->GetName()`（例：`FMyFeature` → `MyFeature`）。
 
 ## 何时触发
 
@@ -52,12 +47,14 @@
 
 - Sync + 编译成功 → GeneratedClass 有 `FStructProperty`。  
 - `NativeInitializeAnimation` → `FindStructProperty` 命中 → External。  
-- C++ 与 AnimBP 读写同一镜像内存。
+- C++ 与 AnimBP 读写同一镜像内存。  
+- DefaultTypes 从 Base 换成 Ex 后，编译一次即可：镜像类型升级、路径随 Rename 更新，运行时按 `Ex->GetName()` 找到 External。
 
 若只 Register、从未 Sync/编译：走 Owned，AnimBP 无对应 Properties 项。
 
 ## 已删除内容（勿再找回）
 
+- `FeatureDataMirrorName` meta（运行时无 GetMetaData；改由 Sync Upgrade）  
 - `FeatureDataPinBinding` / `FeatureDataPropertyAccessBinding`  
 - ModularFeature `PropertyAccessBlueprintBinding` 注册  
 - `IsBindableProperty` / `MakeMirrorPropertyPath` 等仅服务旧菜单的辅助 API  

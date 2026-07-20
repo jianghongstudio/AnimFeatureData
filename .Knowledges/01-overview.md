@@ -13,7 +13,7 @@
 | 插件 / Runtime 模块 | `AnimInstanceExt` | 宿主品牌；同时含两大能力 |
 | 宿主接口 | `IAnimInstanceExtInterface` | FeatureData API + AnimNode Tag 注册 |
 | 基类 | `UAnimInstance_Ext` | 实现接口；持槽表与 AnimNode 注册表 |
-| FeatureData 领域 | `FAnimFeatureDataSlot`、`RegisterFeatureData`、`GetFeatureData*`、`FeatureDataMirrorName` 等 | **保留** FeatureData 用语 |
+| FeatureData 领域 | `FAnimFeatureDataSlot`、`RegisterFeatureData`、`GetFeatureData*` 等 | **保留** FeatureData 用语 |
 | Uncooked 模块 | `AnimFeatureDataUncooked` | **仅** FeatureData 镜像 Sync（不改成 ExtUncooked） |
 | AnimNode 领域 | `AnimNodeFunctionBinding`、`RegisterAnimNodeFunction`、`AnimNode_On*` | **保留** |
 
@@ -25,7 +25,7 @@
 |------|------|
 | 功能可拔、数据不可拔 | 数据以 `UScriptStruct` 槽存在，随 Register 入表 |
 | 玩法穿透核心 AnimInstance | 核心不堆玩法成员；经 `IAnimInstanceExtInterface` 访问 |
-| AnimBP 要 Fast Path | Sync 生成整包镜像 UPROPERTY（默认 `Struct->GetName()`，或 meta `FeatureDataMirrorName`）；标准 Properties 绑定字段 |
+| AnimBP 要 Fast Path | Sync 生成整包镜像 UPROPERTY（名=`Struct->GetName()`）；Base→Ex 时编译期升级并 Rename；标准 Properties 绑定字段 |
 | 派生扩展 | 同一继承链**只留一条最具体槽**；`GetFeatureDataPtr<Base>()` 可落到 Ex |
 | AnimNode 按 Tag 分发 | `RegisterAnimNodeFunction` + 三入口 `AnimNode_On*`（玩法 Tag 由调用方提供） |
 

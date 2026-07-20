@@ -13,10 +13,9 @@
 | Feature 槽 / Slot | `FAnimFeatureDataSlot`：External 或 Owned 二选一 |
 | ExternalProperty | 指向 AnimInstance 上镜像 `FStructProperty*` 的缓存（非 UObject） |
 | OwnedData | 槽内 `FInstancedStruct`，无镜像时使用 |
-| 镜像变量 | AnimBP `NewVariables` 中的整包 Struct 属性；默认=`Struct->GetName()`，或 meta `FeatureDataMirrorName` |
-| FeatureDataMirrorName | USTRUCT meta：AnimBP 镜像变量的完整名字（换类型时用来对齐旧变量名） |
+| 镜像变量 | AnimBP `NewVariables` 中的整包 Struct 属性；名=`Struct->GetName()`；Base→Ex 由 Sync 升级并 Rename |
 | 派生 Index | 同链一份载荷；Index 把 Base/Ex 指到同一下标；Get → `CachedMemory` |
-| Sync | 按 `DefaultFeatureDataTypes` 增删镜像变量并 Mark 结构性修改 |
+| Sync | 按 `DefaultFeatureDataTypes` 增删/升级镜像变量并 Mark 结构性修改 |
 | `DefaultFeatureDataTypes` | Init / Sync 共用的默认类型列表；需要派生时挂叶子类型 |
 | Fast Path | AnimBP Property Access 直接读 AnimInstance 属性，避免慢路径拷贝 |
 | AnimNodeFunction | Tag → Index → `FAnimNodeFunctionBinding`；三入口 `AnimNode_On*` |

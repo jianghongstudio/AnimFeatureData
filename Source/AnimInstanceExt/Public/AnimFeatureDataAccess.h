@@ -11,26 +11,12 @@
  */
 namespace AnimFeatureDataAccess
 {
-	/** 旧镜像名前缀；仅用于 Sync 清理遗留 AnimFeatureData_* 变量。 */
-	inline const TCHAR* LegacyMirrorVarPrefix = TEXT("AnimFeatureData_");
-
-	/**
-	 * AnimBP / Generated 上的整包变量名。
-	 * 优先 USTRUCT meta FeatureDataMirrorName（完整变量名）；否则 Struct->GetName()。
-	 */
+	/** AnimBP / Generated 上的整包变量名：始终为 Struct->GetName()。 */
 	inline FName MakeMirrorVarName(const UScriptStruct* Struct)
 	{
 		if (!Struct)
 		{
 			return NAME_None;
-		}
-		if (Struct->HasMetaData(TEXT("FeatureDataMirrorName")))
-		{
-			const FString CustomMirrorName = Struct->GetMetaData(TEXT("FeatureDataMirrorName"));
-			if (!CustomMirrorName.IsEmpty())
-			{
-				return FName(*CustomMirrorName);
-			}
 		}
 		return FName(*Struct->GetName());
 	}

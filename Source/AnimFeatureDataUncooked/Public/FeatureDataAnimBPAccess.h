@@ -11,7 +11,6 @@
  */
 namespace FeatureDataAnimBPAccess
 {
-	using AnimFeatureDataAccess::LegacyMirrorVarPrefix;
 	using AnimFeatureDataAccess::MakeMirrorVarName;
 
 	inline const FName DefaultFeatureDataTypesPropName(TEXT("DefaultFeatureDataTypes"));

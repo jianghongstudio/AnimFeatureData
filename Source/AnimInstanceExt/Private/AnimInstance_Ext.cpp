@@ -93,7 +93,7 @@ void UAnimInstance_Ext::RegisterFeatureData(UScriptStruct* InStruct)
 			const FString Message = FString::Printf(
 				TEXT("AnimInstanceExt: cannot register '%s' — '%s' is already External (AnimBP mirror). "
 					 "Put '%s' in DefaultFeatureDataTypes and Sync/compile the AnimBP "
-					 "(meta FeatureDataMirrorName to keep the old variable name if needed)."),
+					 "(Sync upgrades Base mirror to Ex and renames graph paths)."),
 				*InStruct->GetName(),
 				*Super->GetName(),
 				*InStruct->GetName());

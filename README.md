@@ -49,7 +49,7 @@ flowchart LR
 | External 槽 | 有镜像 `FStructProperty` → 与 AnimBP Fast Path **同一块内存** |
 | Owned 槽 | 无镜像时槽内自持 `FInstancedStruct`（典型：仅运行时 Register） |
 | Sync | 编辑器按 `DefaultFeatureDataTypes` 增删 AnimBP `NewVariables` 镜像 |
-| 镜像名 | meta `FeatureDataMirrorName`，否则 `Struct->GetName()` |
+| 镜像名 | 始终 `Struct->GetName()`；Base→Ex 时 Sync/编译自动改类型并 Rename 图内路径 |
 
 **约定**：同继承链只留一份最具体载荷；Register 把 Base/Ex 写入同一 Index；External Base 上再 Register Ex 会拒绝（应改 Default 挂叶子类型）。细节见 [.Knowledges/10-runtime.md](.Knowledges/10-runtime.md)。
 
@@ -173,7 +173,7 @@ Ext->UnregisterAnimNodeFunction(FName(TEXT("Cycle")));
 
 - 玩法数据用 `USTRUCT`，运行时以 `UScriptStruct*` 为键注册。  
 - `T::StaticStruct()` 取得类型元数据；`GetFeatureDataPtr<T>()` 再 `static_cast` 回具体类型。  
-- 镜像变量名：优先 USTRUCT meta `FeatureDataMirrorName`（完整变量名）；否则 `Struct->GetName()`（无 `AnimFeatureData_` 前缀）。
+- 镜像变量名：始终 `Struct->GetName()`。DefaultTypes 从 Base 换成 Ex 时，Uncooked Sync 升级镜像类型并 Rename 图内路径。
 
 ### 3. `FInstancedStruct`（StructUtils）
 
