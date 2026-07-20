@@ -56,7 +56,7 @@ flowchart LR
 
 1. AnimInstance 继承 `UAnimInstance_Ext`（或自行实现 `IAnimFeatureDataInterface`）  
 2. 在构造函数或 Class Defaults 配置 `DefaultFeatureDataTypes`  
-3. 项目 / 其它插件依赖并启用 `AnimFeatureData`  
+3. 项目 / 其它插件依赖并启用 `AnimInstanceExt`  
 4. 打开对应 AnimBP 编译一次：应出现镜像变量（默认=`Struct->GetName()`）  
 5. 转移条件 Pin → Bind → **Properties** → 展开镜像 Struct → 选字段  
 6. C++：`GetFeatureDataPtr<T>()` 或领域 Helper（如 `AnimLocomotionContext::GetMutablePtr`）
