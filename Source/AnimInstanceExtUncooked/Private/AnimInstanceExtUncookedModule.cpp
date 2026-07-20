@@ -1,6 +1,6 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
-#include "AnimFeatureDataUncookedModule.h"
+#include "AnimInstanceExtUncookedModule.h"
 
 #include "AnimBlueprintExtension_FeatureData.h"
 #include "AnimFeatureDataInterface.h"
@@ -10,16 +10,16 @@
 #include "FeatureDataAnimBPAccess.h"
 #include "UObject/UObjectGlobals.h"
 
-#define LOCTEXT_NAMESPACE "FAnimFeatureDataUncookedModule"
+#define LOCTEXT_NAMESPACE "FAnimInstanceExtUncookedModule"
 
-void FAnimFeatureDataUncookedModule::StartupModule()
+void FAnimInstanceExtUncookedModule::StartupModule()
 {
 	auto BindPreCompile = [this]()
 	{
 		if (GEditor && !BlueprintPreCompileHandle.IsValid())
 		{
 			BlueprintPreCompileHandle = GEditor->OnBlueprintPreCompile().AddRaw(
-				this, &FAnimFeatureDataUncookedModule::HandleBlueprintPreCompile);
+				this, &FAnimInstanceExtUncookedModule::HandleBlueprintPreCompile);
 		}
 	};
 
@@ -33,10 +33,10 @@ void FAnimFeatureDataUncookedModule::StartupModule()
 	}
 
 	ObjectPropertyChangedHandle = FCoreUObjectDelegates::OnObjectPropertyChanged.AddRaw(
-		this, &FAnimFeatureDataUncookedModule::HandleObjectPropertyChanged);
+		this, &FAnimInstanceExtUncookedModule::HandleObjectPropertyChanged);
 }
 
-void FAnimFeatureDataUncookedModule::ShutdownModule()
+void FAnimInstanceExtUncookedModule::ShutdownModule()
 {
 	if (ObjectPropertyChangedHandle.IsValid())
 	{
@@ -57,7 +57,7 @@ void FAnimFeatureDataUncookedModule::ShutdownModule()
 	}
 }
 
-void FAnimFeatureDataUncookedModule::HandleBlueprintPreCompile(UBlueprint* Blueprint)
+void FAnimInstanceExtUncookedModule::HandleBlueprintPreCompile(UBlueprint* Blueprint)
 {
 	UAnimBlueprint* AnimBlueprint = Cast<UAnimBlueprint>(Blueprint);
 	if (!AnimBlueprint)
@@ -71,7 +71,7 @@ void FAnimFeatureDataUncookedModule::HandleBlueprintPreCompile(UBlueprint* Bluep
 	UAnimBlueprintExtension_FeatureData::SyncFeatureDataVariables(AnimBlueprint);
 }
 
-void FAnimFeatureDataUncookedModule::HandleObjectPropertyChanged(
+void FAnimInstanceExtUncookedModule::HandleObjectPropertyChanged(
 	UObject* Object,
 	FPropertyChangedEvent& PropertyChangedEvent)
 {
@@ -109,4 +109,4 @@ void FAnimFeatureDataUncookedModule::HandleObjectPropertyChanged(
 
 #undef LOCTEXT_NAMESPACE
 
-IMPLEMENT_MODULE(FAnimFeatureDataUncookedModule, AnimFeatureDataUncooked)
+IMPLEMENT_MODULE(FAnimInstanceExtUncookedModule, AnimInstanceExtUncooked)

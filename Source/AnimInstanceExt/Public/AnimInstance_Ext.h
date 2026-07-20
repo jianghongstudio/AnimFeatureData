@@ -7,24 +7,23 @@
 #include "AnimFeatureDataSlot.h"
 #include "AnimNodeFunctionBinding.h"
 #include "Animation/AnimInstance.h"
-#include "AnimInstance_FeatureData.generated.h"
+#include "AnimInstance_Ext.generated.h"
 
 struct FAnimNodeReference;
 struct FAnimUpdateContext;
 
 /**
- * FeatureData AnimInstance 基类。
+ * AnimInstanceExt 基类：FeatureData 槽 + AnimNode Tag 分发。
  * NativeInitialize → InitFeatureData；NativeUninitialize → ResetFeatureData。
- * 子类配置 DefaultFeatureDataTypes 即可。
- * 同时提供 AnimNode Tag 分发（三入口 + RegisterAnimNodeFunction）。
+ * 子类配置 DefaultFeatureDataTypes 即可；AnimNode 三入口 + RegisterAnimNodeFunction。
  */
 UCLASS()
-class ANIMFEATUREDATA_API UAnimInstance_FeatureData : public UAnimInstance, public IAnimFeatureDataInterface
+class ANIMINSTANCEEXT_API UAnimInstance_Ext : public UAnimInstance, public IAnimFeatureDataInterface
 {
 	GENERATED_BODY()
 
 public:
-	UAnimInstance_FeatureData(const FObjectInitializer& ObjectInitializer);
+	UAnimInstance_Ext(const FObjectInitializer& ObjectInitializer);
 
 	/**
 	 * Init / Sync 共用的默认类型。

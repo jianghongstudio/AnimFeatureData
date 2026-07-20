@@ -1,6 +1,6 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
-#include "AnimInstance_FeatureData.h"
+#include "AnimInstance_Ext.h"
 
 #include "AnimFeatureDataAccess.h"
 #include "Animation/AnimClassInterface.h"
@@ -8,35 +8,35 @@
 #include "Animation/AnimNodeReference.h"
 #include "Animation/AnimSubsystem_Tag.h"
 
-#include UE_INLINE_GENERATED_CPP_BY_NAME(AnimInstance_FeatureData)
+#include UE_INLINE_GENERATED_CPP_BY_NAME(AnimInstance_Ext)
 
-DEFINE_LOG_CATEGORY_STATIC(LogAnimFeatureData, Log, All);
+DEFINE_LOG_CATEGORY_STATIC(LogAnimInstanceExt, Log, All);
 
-UAnimInstance_FeatureData::UAnimInstance_FeatureData(const FObjectInitializer& ObjectInitializer)
+UAnimInstance_Ext::UAnimInstance_Ext(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
 {
 }
 
-void UAnimInstance_FeatureData::NativeInitializeAnimation()
+void UAnimInstance_Ext::NativeInitializeAnimation()
 {
 	Super::NativeInitializeAnimation();
 	InitFeatureData();
 }
 
-void UAnimInstance_FeatureData::NativeUninitializeAnimation()
+void UAnimInstance_Ext::NativeUninitializeAnimation()
 {
 	ClearAnimNodeFunctions();
 	ResetFeatureData();
 	Super::NativeUninitializeAnimation();
 }
 
-void UAnimInstance_FeatureData::ResetFeatureData()
+void UAnimInstance_Ext::ResetFeatureData()
 {
 	FeatureDataSlots.Reset();
 	FeatureDataIndex.Reset();
 }
 
-void UAnimInstance_FeatureData::InitFeatureData()
+void UAnimInstance_Ext::InitFeatureData()
 {
 	ResetFeatureData();
 	for (UScriptStruct* StructType : DefaultFeatureDataTypes)
@@ -45,7 +45,7 @@ void UAnimInstance_FeatureData::InitFeatureData()
 	}
 }
 
-void UAnimInstance_FeatureData::BindSlot(FAnimFeatureDataSlot& Slot, UScriptStruct* InStruct)
+void UAnimInstance_Ext::BindSlot(FAnimFeatureDataSlot& Slot, UScriptStruct* InStruct)
 {
 	Slot.Reset();
 	Slot.StructType = InStruct;
@@ -62,7 +62,7 @@ void UAnimInstance_FeatureData::BindSlot(FAnimFeatureDataSlot& Slot, UScriptStru
 	Slot.RefreshCachedMemory(this);
 }
 
-void UAnimInstance_FeatureData::IndexTypeChain(UScriptStruct* InStruct, int32 SlotIndex)
+void UAnimInstance_Ext::IndexTypeChain(UScriptStruct* InStruct, int32 SlotIndex)
 {
 	for (UScriptStruct* Type = InStruct; Type; Type = Cast<UScriptStruct>(Type->GetSuperStruct()))
 	{
@@ -70,7 +70,7 @@ void UAnimInstance_FeatureData::IndexTypeChain(UScriptStruct* InStruct, int32 Sl
 	}
 }
 
-void UAnimInstance_FeatureData::RegisterFeatureData(UScriptStruct* InStruct)
+void UAnimInstance_Ext::RegisterFeatureData(UScriptStruct* InStruct)
 {
 	if (!InStruct || FeatureDataIndex.Contains(InStruct))
 	{
@@ -91,13 +91,13 @@ void UAnimInstance_FeatureData::RegisterFeatureData(UScriptStruct* InStruct)
 		if (Slot.IsExternal())
 		{
 			const FString Message = FString::Printf(
-				TEXT("AnimFeatureData: cannot register '%s' — '%s' is already External (AnimBP mirror). "
+				TEXT("AnimInstanceExt: cannot register '%s' — '%s' is already External (AnimBP mirror). "
 					 "Put '%s' in DefaultFeatureDataTypes and Sync/compile the AnimBP "
 					 "(meta FeatureDataMirrorName to keep the old variable name if needed)."),
 				*InStruct->GetName(),
 				*Super->GetName(),
 				*InStruct->GetName());
-			UE_LOG(LogAnimFeatureData, Error, TEXT("%s"), *Message);
+			UE_LOG(LogAnimInstanceExt, Error, TEXT("%s"), *Message);
 			ensureMsgf(false, TEXT("%s"), *Message);
 			return;
 		}
@@ -112,12 +112,12 @@ void UAnimInstance_FeatureData::RegisterFeatureData(UScriptStruct* InStruct)
 	IndexTypeChain(InStruct, NewIndex);
 }
 
-void UAnimInstance_FeatureData::ClearAnimNodeFunctions()
+void UAnimInstance_Ext::ClearAnimNodeFunctions()
 {
 	AnimNodeFunctionBindings.Reset();
 }
 
-FAnimNodeFunctionBinding& UAnimInstance_FeatureData::RegisterAnimNodeFunction(FName AnimNodeTag)
+FAnimNodeFunctionBinding& UAnimInstance_Ext::RegisterAnimNodeFunction(FName AnimNodeTag)
 {
 	int32 NodeIndex = INDEX_NONE;
 	if (AnimNodeTag != NAME_None)
@@ -133,7 +133,7 @@ FAnimNodeFunctionBinding& UAnimInstance_FeatureData::RegisterAnimNodeFunction(FN
 
 	if (NodeIndex == INDEX_NONE)
 	{
-		UE_LOG(LogAnimFeatureData, Warning,
+		UE_LOG(LogAnimInstanceExt, Warning,
 			TEXT("RegisterAnimNodeFunction: no AnimGraph node for Tag '%s' on '%s'."),
 			*AnimNodeTag.ToString(), *GetClass()->GetName());
 	}
@@ -141,7 +141,7 @@ FAnimNodeFunctionBinding& UAnimInstance_FeatureData::RegisterAnimNodeFunction(FN
 	return AnimNodeFunctionBindings.FindOrAdd(NodeIndex);
 }
 
-void UAnimInstance_FeatureData::UnregisterAnimNodeFunction(FName AnimNodeTag)
+void UAnimInstance_Ext::UnregisterAnimNodeFunction(FName AnimNodeTag)
 {
 	if (AnimNodeTag == NAME_None)
 	{
@@ -160,7 +160,7 @@ void UAnimInstance_FeatureData::UnregisterAnimNodeFunction(FName AnimNodeTag)
 	AnimNodeFunctionBindings.Remove(NodeIndex);
 }
 
-FAnimNodeFunctionBinding* UAnimInstance_FeatureData::FindAnimNodeFunctionBinding(const FAnimNodeReference& Node)
+FAnimNodeFunctionBinding* UAnimInstance_Ext::FindAnimNodeFunctionBinding(const FAnimNodeReference& Node)
 {
 	const FAnimNode_Base* NodePtr = Node.GetAnimNodePtr<FAnimNode_Base>();
 	if (!NodePtr)
@@ -171,7 +171,7 @@ FAnimNodeFunctionBinding* UAnimInstance_FeatureData::FindAnimNodeFunctionBinding
 	return AnimNodeFunctionBindings.Find(NodePtr->GetNodeIndex());
 }
 
-void UAnimInstance_FeatureData::AnimNode_OnInitialUpdate(const FAnimUpdateContext& Context, const FAnimNodeReference& Node)
+void UAnimInstance_Ext::AnimNode_OnInitialUpdate(const FAnimUpdateContext& Context, const FAnimNodeReference& Node)
 {
 	if (FAnimNodeFunctionBinding* Binding = FindAnimNodeFunctionBinding(Node))
 	{
@@ -179,7 +179,7 @@ void UAnimInstance_FeatureData::AnimNode_OnInitialUpdate(const FAnimUpdateContex
 	}
 }
 
-void UAnimInstance_FeatureData::AnimNode_OnBecomeRelevant(const FAnimUpdateContext& Context, const FAnimNodeReference& Node)
+void UAnimInstance_Ext::AnimNode_OnBecomeRelevant(const FAnimUpdateContext& Context, const FAnimNodeReference& Node)
 {
 	if (FAnimNodeFunctionBinding* Binding = FindAnimNodeFunctionBinding(Node))
 	{
@@ -187,7 +187,7 @@ void UAnimInstance_FeatureData::AnimNode_OnBecomeRelevant(const FAnimUpdateConte
 	}
 }
 
-void UAnimInstance_FeatureData::AnimNode_OnUpdate(const FAnimUpdateContext& Context, const FAnimNodeReference& Node)
+void UAnimInstance_Ext::AnimNode_OnUpdate(const FAnimUpdateContext& Context, const FAnimNodeReference& Node)
 {
 	if (FAnimNodeFunctionBinding* Binding = FindAnimNodeFunctionBinding(Node))
 	{

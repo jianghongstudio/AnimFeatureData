@@ -9,7 +9,7 @@
 
 /** 一份 FeatureData 载荷；同链多类型经 Index 共享同一槽。 */
 USTRUCT()
-struct ANIMFEATUREDATA_API FAnimFeatureDataSlot
+struct ANIMINSTANCEEXT_API FAnimFeatureDataSlot
 {
 	GENERATED_BODY()
 

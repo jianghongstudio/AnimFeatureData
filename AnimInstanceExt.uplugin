@@ -2,8 +2,8 @@
 	"FileVersion": 3,
 	"Version": 1,
 	"VersionName": "1.0",
-	"FriendlyName": "AnimFeatureData",
-	"Description": "Pluggable feature data for AnimInstance: dual-slot storage + AnimBP whole-struct Fast Path. Keeps gameplay data out of core AnimInstance classes.",
+	"FriendlyName": "AnimInstanceExt",
+	"Description": "AnimInstance extension host: FeatureData (pluggable slots + AnimBP Fast Path) and AnimNodeFunction (Tag dispatch).",
 	"Category": "Animation",
 	"CreatedBy": "",
 	"CreatedByURL": "",
@@ -16,12 +16,12 @@
 	"Installed": false,
 	"Modules": [
 		{
-			"Name": "AnimFeatureData",
+			"Name": "AnimInstanceExt",
 			"Type": "Runtime",
 			"LoadingPhase": "Default"
 		},
 		{
-			"Name": "AnimFeatureDataUncooked",
+			"Name": "AnimInstanceExtUncooked",
 			"Type": "UncookedOnly",
 			"LoadingPhase": "PreDefault"
 		}

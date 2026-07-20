@@ -16,7 +16,7 @@ class UAnimFeatureDataInterface : public UInterface
 };
 
 /** FeatureData：Register / DefaultTypes / GetFeatureDataMemory / GetFeatureDataRef；AnimNode Tag 注册。 */
-class ANIMFEATUREDATA_API IAnimFeatureDataInterface
+class ANIMINSTANCEEXT_API IAnimFeatureDataInterface
 {
 	GENERATED_BODY()
 

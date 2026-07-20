@@ -2,9 +2,9 @@
 
 using UnrealBuildTool;
 
-public class AnimFeatureData : ModuleRules
+public class AnimInstanceExtUncooked : ModuleRules
 {
-	public AnimFeatureData(ReadOnlyTargetRules Target) : base(Target)
+	public AnimInstanceExtUncooked(ReadOnlyTargetRules Target) : base(Target)
 	{
 		PCHUsage = ModuleRules.PCHUsageMode.UseExplicitOrSharedPCHs;
 
@@ -12,16 +12,19 @@ public class AnimFeatureData : ModuleRules
 			new string[]
 			{
 				"Core",
-				"CoreUObject",
-				"Engine",
-				"AnimGraphRuntime",
-				"StructUtils",
+				"AnimGraph",
+				"AnimInstanceExt",
 			}
 		);
 
 		PrivateDependencyModuleNames.AddRange(
 			new string[]
 			{
+				"CoreUObject",
+				"Engine",
+				"BlueprintGraph",
+				"UnrealEd",
+				"KismetCompiler",
 			}
 		);
 	}

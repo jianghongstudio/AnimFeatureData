@@ -10,7 +10,7 @@ class IAnimBlueprintCompilerCreationContext;
 
 /** AnimBP 扩展：按 DefaultFeatureDataTypes 同步整包 FeatureData 变量（无 AnimSubsystem）。 */
 UCLASS()
-class ANIMFEATUREDATAUNCOOKED_API UAnimBlueprintExtension_FeatureData : public UAnimBlueprintExtension
+class ANIMINSTANCEEXTUNCOOKED_API UAnimBlueprintExtension_FeatureData : public UAnimBlueprintExtension
 {
 	GENERATED_BODY()
 

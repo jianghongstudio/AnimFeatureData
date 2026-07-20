@@ -1,7 +1,7 @@
-# AnimFeatureData
+# AnimInstanceExt
 
-> **角色**：AnimInstance 可拔插功能数据（Feature Data）插件索引与总览。  
-> **何时阅读**：接入 FeatureData、改 Slot / Sync、或需要理解本插件所用 UE 机制时。  
+> **角色**：AnimInstance 扩展宿主插件（FeatureData 槽 + AnimNodeFunction Tag 分发）。  
+> **何时阅读**：接入 FeatureData / AnimNode 注册、改 Slot / Sync、或理解本插件 UE 机制时。  
 > **知识库**：[.Knowledges/00-routing.md](.Knowledges/00-routing.md)  
 > **最后更新**：2026-07-20
 
@@ -25,8 +25,8 @@
 
 | 模块 | 类型 | LoadingPhase | 职责 |
 |------|------|--------------|------|
-| `AnimFeatureData` | Runtime | Default | 接口、基类 AnimInstance、双槽、命名/反射查找 |
-| `AnimFeatureDataUncooked` | UncookedOnly | PreDefault | AnimBP Extension：同步镜像变量；PreCompile / PropertyChanged 触发 Sync |
+| `AnimInstanceExt` | Runtime | Default | 接口、基类 AnimInstance、双槽、命名/反射查找 |
+| `AnimInstanceExtUncooked` | UncookedOnly | PreDefault | AnimBP Extension：同步镜像变量；PreCompile / PropertyChanged 触发 Sync |
 
 依赖插件：`StructUtils`（`FInstancedStruct`）。
 
@@ -54,7 +54,7 @@ flowchart LR
 
 ## 快速接入
 
-1. AnimInstance 继承 `UAnimInstance_FeatureData`（或自行实现 `IAnimFeatureDataInterface`）  
+1. AnimInstance 继承 `UAnimInstance_Ext`（或自行实现 `IAnimFeatureDataInterface`）  
 2. 在构造函数或 Class Defaults 配置 `DefaultFeatureDataTypes`  
 3. 项目 / 其它插件依赖并启用 `AnimFeatureData`  
 4. 打开对应 AnimBP 编译一次：应出现镜像变量（默认=`Struct->GetName()`）  
@@ -74,10 +74,10 @@ flowchart LR
 | `AnimFeatureDataSlot.h` | 载荷槽：`CachedMemory` + External / Owned |
 | `AnimFeatureDataAccess.h` | `MakeMirrorVarName`、`FindStructProperty` |
 | `AnimNodeFunctionBinding.h` | AnimNode 回调委托与 Binding |
-| `AnimInstance_FeatureData.*` | Init/Reset、槽表、默认类型列表、AnimNode 三入口/注册表 |
+| `AnimInstance_Ext.*` | Init/Reset、槽表、默认类型列表、AnimNode 三入口/注册表 |
 | `AnimBlueprintExtension_FeatureData.*` | Sync 镜像变量、编译期挂接 |
 | `FeatureDataAnimBPAccess.h` | 从 AnimBP CDO / Parent 读 `DefaultFeatureDataTypes` |
-| `AnimFeatureDataUncookedModule.*` | PreCompile、PropertyChanged、PostEngineInit |
+| `AnimInstanceExtUncookedModule.*` | PreCompile、PropertyChanged、PostEngineInit |
 
 ## 知识库索引
 
@@ -96,7 +96,7 @@ flowchart LR
 |------|------|
 | 从 AnimStateMachine 拆出泛型内核 | 已落地 |
 | 删除 ASM Subsystem / 迁移临时代码 | 已完成 |
-| AnimSharedMemory → AnimFeatureData 更名 | 已完成 |
+| AnimSharedMemory → AnimFeatureData → AnimInstanceExt 更名 | 已完成 |
 | 删除自定义 Pin Binding 菜单（改用标准 Properties） | 已完成 |
 | ExternalProperty 缓存策略 | 保留（性能优先；日常 PIE 热编未复现悬空） |
 
@@ -158,7 +158,7 @@ flowchart LR
 
 ### 10. 接口与多重继承
 
-- `UAnimInstance_FeatureData`：`UAnimInstance` + `IAnimFeatureDataInterface`。  
+- `UAnimInstance_Ext`：`UAnimInstance` + `IAnimFeatureDataInterface`。  
 - 状态机能力（`IAnimStateMachineInterface`）与 FeatureData **刻意分离**，避免核心接口膨胀。  
 - 蓝图侧可读镜像；C++ 侧优先 `GetFeatureDataPtr`，不要假设存在「返回 `FInstancedStruct*`」的 External 路径（该 API 已删除）。
 

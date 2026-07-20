@@ -13,7 +13,7 @@ DECLARE_MULTICAST_DELEGATE_TwoParams(
 	const FAnimNodeReference& /* Node */);
 
 /** 同一 AnimGraph Tag 上的 InitialUpdate / BecomeRelevant / Update 回调。 */
-struct ANIMFEATUREDATA_API FAnimNodeFunctionBinding
+struct ANIMINSTANCEEXT_API FAnimNodeFunctionBinding
 {
 	FOnAnimNodeFunction OnInitialUpdate;
 	FOnAnimNodeFunction OnBecomeRelevant;

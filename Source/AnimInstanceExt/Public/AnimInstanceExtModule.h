@@ -4,7 +4,7 @@
 
 #include "Modules/ModuleManager.h"
 
-class FAnimFeatureDataModule : public IModuleInterface
+class FAnimInstanceExtModule : public IModuleInterface
 {
 public:
 	virtual void StartupModule() override {}

@@ -2,7 +2,7 @@
 
 > **角色**：可拔插功能数据 + AnimBP 整包镜像 Fast Path（原 SharedMemory 更名）。  
 > **何时阅读**：改 Register / Sync / 接入新类型。  
-> **相关源码**：`AnimFeatureDataSlot.h`、`AnimInstance_FeatureData.*`、`AnimBlueprintExtension_FeatureData.*`  
+> **相关源码**：`AnimFeatureDataSlot.h`、`AnimInstance_Ext.*`、`AnimBlueprintExtension_FeatureData.*`  
 > **相关文档**：[00-routing.md](00-routing.md)、[10-runtime.md](10-runtime.md)、[20-editor-sync.md](20-editor-sync.md)  
 > **最后更新**：2026-07-20
 
@@ -46,15 +46,15 @@
 
 ## 配置与 Sync
 
-- 配置：`DefaultFeatureDataTypes`（`UAnimInstance_FeatureData`）  
+- 配置：`DefaultFeatureDataTypes`（`UAnimInstance_Ext`）  
 - Sync：`UAnimBlueprintExtension_FeatureData::SyncFeatureDataVariables`  
   - 触发：Class Defaults 改类型列表、`OnBlueprintPreCompile`、`HandleBeginCompilation`  
 - AnimBP 绑定：Properties / Property Access → 镜像变量 → 字段（**无**自定义 Pin Binding 菜单）
 
 ## 接入步骤
 
-1. 依赖并启用插件 `AnimFeatureData`（及 `StructUtils`）。  
-2. AnimInstance 继承 `UAnimInstance_FeatureData`（或实现接口）。  
+1. 依赖并启用插件 `AnimInstanceExt`（及 `StructUtils`）。  
+2. AnimInstance 继承 `UAnimInstance_Ext`（或实现接口）。  
 3. 配置 `DefaultFeatureDataTypes`（构造或 Class Defaults）。  
 4. 编译 AnimBP，确认镜像变量出现。  
 5. C++ 用 `GetFeatureDataPtr<T>()`；AnimBP 用 Properties 绑定。
@@ -75,7 +75,7 @@
 |--------|------------------|
 | 泛型槽、Sync、接口 | `FAnimLocomotionContext` 等领域 Struct |
 | AnimNode 注册表 + 三入口（亦在 `IAnimFeatureDataInterface`） | 薄默认 State 回调；Tag 常量在各 State 上 |
-| `UAnimInstance_FeatureData` | `UAnimInstance_SM` 继承并默认注册 Locomotion |
+| `UAnimInstance_Ext` | `UAnimInstance_SM` 继承并默认注册 Locomotion |
 | — | State `FeatureDataTypesRequested` / AnimNode Register 在 `InitializeState` |
 
 状态机接口与 FeatureData 接口**不继承**，能力分离。
