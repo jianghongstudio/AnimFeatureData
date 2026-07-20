@@ -5,18 +5,18 @@
 #include "CoreMinimal.h"
 #include "AnimNodeFunctionBinding.h"
 #include "UObject/Interface.h"
-#include "AnimFeatureDataInterface.generated.h"
+#include "AnimInstanceExtInterface.generated.h"
 
 class UScriptStruct;
 
 UINTERFACE(MinimalAPI, BlueprintType, NotBlueprintable)
-class UAnimFeatureDataInterface : public UInterface
+class UAnimInstanceExtInterface : public UInterface
 {
 	GENERATED_BODY()
 };
 
-/** FeatureData：Register / DefaultTypes / GetFeatureDataMemory / GetFeatureDataRef；AnimNode Tag 注册。 */
-class ANIMINSTANCEEXT_API IAnimFeatureDataInterface
+/** AnimInstanceExt 宿主接口：FeatureData 槽 API + AnimNodeFunction Tag 注册。 */
+class ANIMINSTANCEEXT_API IAnimInstanceExtInterface
 {
 	GENERATED_BODY()
 

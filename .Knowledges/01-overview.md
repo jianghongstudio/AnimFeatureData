@@ -11,7 +11,7 @@
 | 问题 | 做法 |
 |------|------|
 | 功能可拔、数据不可拔 | 数据以 `UScriptStruct` 槽存在，随 Register 入表 |
-| 玩法穿透核心 AnimInstance | 核心不堆玩法成员；经 `IAnimFeatureDataInterface` 访问 |
+| 玩法穿透核心 AnimInstance | 核心不堆玩法成员；经 `IAnimInstanceExtInterface` 访问 |
 | AnimBP 要 Fast Path | Sync 生成整包镜像 UPROPERTY（默认 `Struct->GetName()`，或 meta `FeatureDataMirrorName`）；标准 Properties 绑定字段 |
 | 派生扩展 | 同一继承链**只留一条最具体槽**；`GetFeatureDataPtr<Base>()` 可落到 Ex |
 | AnimNode 按 Tag 分发 | `RegisterAnimNodeFunction` + 三入口 `AnimNode_On*`（玩法 Tag 常量由调用方提供） |
@@ -74,7 +74,7 @@
 | 本插件 | AnimStateMachine |
 |--------|------------------|
 | 泛型槽、Sync、接口 | `FAnimLocomotionContext` 等领域 Struct |
-| AnimNode 注册表 + 三入口（亦在 `IAnimFeatureDataInterface`） | 薄默认 State 回调；Tag 常量在各 State 上 |
+| AnimNode 注册表 + 三入口（亦在 `IAnimInstanceExtInterface`） | 薄默认 State 回调；Tag 常量在各 State 上 |
 | `UAnimInstance_Ext` | `UAnimInstance_SM` 继承并默认注册 Locomotion |
 | — | State `FeatureDataTypesRequested` / AnimNode Register 在 `InitializeState` |
 

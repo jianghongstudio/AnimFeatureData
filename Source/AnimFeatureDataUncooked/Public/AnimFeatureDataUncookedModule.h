@@ -4,7 +4,7 @@
 
 #include "Modules/ModuleManager.h"
 
-class FAnimInstanceExtUncookedModule : public IModuleInterface
+class FAnimFeatureDataUncookedModule : public IModuleInterface
 {
 public:
 	virtual void StartupModule() override;

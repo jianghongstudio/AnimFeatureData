@@ -3,7 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "AnimFeatureDataInterface.h"
+#include "AnimInstanceExtInterface.h"
 #include "AnimFeatureDataSlot.h"
 #include "AnimNodeFunctionBinding.h"
 #include "Animation/AnimInstance.h"
@@ -18,7 +18,7 @@ struct FAnimUpdateContext;
  * 子类配置 DefaultFeatureDataTypes 即可；AnimNode 三入口 + RegisterAnimNodeFunction。
  */
 UCLASS()
-class ANIMINSTANCEEXT_API UAnimInstance_Ext : public UAnimInstance, public IAnimFeatureDataInterface
+class ANIMINSTANCEEXT_API UAnimInstance_Ext : public UAnimInstance, public IAnimInstanceExtInterface
 {
 	GENERATED_BODY()
 

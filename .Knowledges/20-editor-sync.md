@@ -2,7 +2,7 @@
 
 > **角色**：镜像变量如何生成、何时 Sync、如何绑定。  
 > **何时阅读**：改 Extension / Module 触发逻辑；AnimBP 看不到 FeatureData。  
-> **相关源码**：`AnimBlueprintExtension_FeatureData.*`、`AnimInstanceExtUncookedModule.*`、`FeatureDataAnimBPAccess.h`  
+> **相关源码**：`AnimBlueprintExtension_FeatureData.*`、`AnimFeatureDataUncookedModule.*`、`FeatureDataAnimBPAccess.h`  
 > **最后更新**：2026-07-17
 
 ## Sync 做什么

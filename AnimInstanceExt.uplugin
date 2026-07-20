@@ -21,7 +21,7 @@
 			"LoadingPhase": "Default"
 		},
 		{
-			"Name": "AnimInstanceExtUncooked",
+			"Name": "AnimFeatureDataUncooked",
 			"Type": "UncookedOnly",
 			"LoadingPhase": "PreDefault"
 		}

@@ -1,25 +1,25 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
-#include "AnimInstanceExtUncookedModule.h"
+#include "AnimFeatureDataUncookedModule.h"
 
 #include "AnimBlueprintExtension_FeatureData.h"
-#include "AnimFeatureDataInterface.h"
+#include "AnimInstanceExtInterface.h"
 #include "Animation/AnimBlueprint.h"
 #include "Editor.h"
 #include "Misc/CoreDelegates.h"
 #include "FeatureDataAnimBPAccess.h"
 #include "UObject/UObjectGlobals.h"
 
-#define LOCTEXT_NAMESPACE "FAnimInstanceExtUncookedModule"
+#define LOCTEXT_NAMESPACE "FAnimFeatureDataUncookedModule"
 
-void FAnimInstanceExtUncookedModule::StartupModule()
+void FAnimFeatureDataUncookedModule::StartupModule()
 {
 	auto BindPreCompile = [this]()
 	{
 		if (GEditor && !BlueprintPreCompileHandle.IsValid())
 		{
 			BlueprintPreCompileHandle = GEditor->OnBlueprintPreCompile().AddRaw(
-				this, &FAnimInstanceExtUncookedModule::HandleBlueprintPreCompile);
+				this, &FAnimFeatureDataUncookedModule::HandleBlueprintPreCompile);
 		}
 	};
 
@@ -33,10 +33,10 @@ void FAnimInstanceExtUncookedModule::StartupModule()
 	}
 
 	ObjectPropertyChangedHandle = FCoreUObjectDelegates::OnObjectPropertyChanged.AddRaw(
-		this, &FAnimInstanceExtUncookedModule::HandleObjectPropertyChanged);
+		this, &FAnimFeatureDataUncookedModule::HandleObjectPropertyChanged);
 }
 
-void FAnimInstanceExtUncookedModule::ShutdownModule()
+void FAnimFeatureDataUncookedModule::ShutdownModule()
 {
 	if (ObjectPropertyChangedHandle.IsValid())
 	{
@@ -57,7 +57,7 @@ void FAnimInstanceExtUncookedModule::ShutdownModule()
 	}
 }
 
-void FAnimInstanceExtUncookedModule::HandleBlueprintPreCompile(UBlueprint* Blueprint)
+void FAnimFeatureDataUncookedModule::HandleBlueprintPreCompile(UBlueprint* Blueprint)
 {
 	UAnimBlueprint* AnimBlueprint = Cast<UAnimBlueprint>(Blueprint);
 	if (!AnimBlueprint)
@@ -71,7 +71,7 @@ void FAnimInstanceExtUncookedModule::HandleBlueprintPreCompile(UBlueprint* Bluep
 	UAnimBlueprintExtension_FeatureData::SyncFeatureDataVariables(AnimBlueprint);
 }
 
-void FAnimInstanceExtUncookedModule::HandleObjectPropertyChanged(
+void FAnimFeatureDataUncookedModule::HandleObjectPropertyChanged(
 	UObject* Object,
 	FPropertyChangedEvent& PropertyChangedEvent)
 {
@@ -90,7 +90,7 @@ void FAnimInstanceExtUncookedModule::HandleObjectPropertyChanged(
 		return;
 	}
 
-	if (!Cast<IAnimFeatureDataInterface>(Object))
+	if (!Cast<IAnimInstanceExtInterface>(Object))
 	{
 		return;
 	}
@@ -109,4 +109,4 @@ void FAnimInstanceExtUncookedModule::HandleObjectPropertyChanged(
 
 #undef LOCTEXT_NAMESPACE
 
-IMPLEMENT_MODULE(FAnimInstanceExtUncookedModule, AnimInstanceExtUncooked)
+IMPLEMENT_MODULE(FAnimFeatureDataUncookedModule, AnimFeatureDataUncooked)

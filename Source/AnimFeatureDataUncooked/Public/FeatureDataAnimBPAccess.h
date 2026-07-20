@@ -3,11 +3,11 @@
 #pragma once
 
 #include "AnimFeatureDataAccess.h"
-#include "AnimFeatureDataInterface.h"
+#include "AnimInstanceExtInterface.h"
 #include "Animation/AnimBlueprint.h"
 
 /**
- * AnimBP 侧 FeatureData：经 IAnimFeatureDataInterface::GetDefaultFeatureDataTypes 取配置。
+ * AnimBP 侧 FeatureData：经 IAnimInstanceExtInterface::GetDefaultFeatureDataTypes 取配置。
  */
 namespace FeatureDataAnimBPAccess
 {
@@ -22,7 +22,7 @@ namespace FeatureDataAnimBPAccess
 		{
 			return nullptr;
 		}
-		if (const IAnimFeatureDataInterface* SM = Cast<IAnimFeatureDataInterface>(Object))
+		if (const IAnimInstanceExtInterface* SM = Cast<IAnimInstanceExtInterface>(Object))
 		{
 			return &SM->GetDefaultFeatureDataTypes();
 		}

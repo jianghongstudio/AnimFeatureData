@@ -2,9 +2,9 @@
 
 using UnrealBuildTool;
 
-public class AnimInstanceExtUncooked : ModuleRules
+public class AnimFeatureDataUncooked : ModuleRules
 {
-	public AnimInstanceExtUncooked(ReadOnlyTargetRules Target) : base(Target)
+	public AnimFeatureDataUncooked(ReadOnlyTargetRules Target) : base(Target)
 	{
 		PCHUsage = ModuleRules.PCHUsageMode.UseExplicitOrSharedPCHs;
 

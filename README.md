@@ -26,7 +26,7 @@
 | 模块 | 类型 | LoadingPhase | 职责 |
 |------|------|--------------|------|
 | `AnimInstanceExt` | Runtime | Default | 接口、基类 AnimInstance、双槽、命名/反射查找 |
-| `AnimInstanceExtUncooked` | UncookedOnly | PreDefault | AnimBP Extension：同步镜像变量；PreCompile / PropertyChanged 触发 Sync |
+| `AnimFeatureDataUncooked` | UncookedOnly | PreDefault | AnimBP Extension：同步镜像变量；PreCompile / PropertyChanged 触发 Sync |
 
 依赖插件：`StructUtils`（`FInstancedStruct`）。
 
@@ -54,7 +54,7 @@ flowchart LR
 
 ## 快速接入
 
-1. AnimInstance 继承 `UAnimInstance_Ext`（或自行实现 `IAnimFeatureDataInterface`）  
+1. AnimInstance 继承 `UAnimInstance_Ext`（或自行实现 `IAnimInstanceExtInterface`）  
 2. 在构造函数或 Class Defaults 配置 `DefaultFeatureDataTypes`  
 3. 项目 / 其它插件依赖并启用 `AnimInstanceExt`  
 4. 打开对应 AnimBP 编译一次：应出现镜像变量（默认=`Struct->GetName()`）  
@@ -70,14 +70,14 @@ flowchart LR
 
 | 路径 | 内容 |
 |------|------|
-| `AnimFeatureDataInterface.h` | Register / GetDefaultTypes / GetFeatureDataMemory / `GetFeatureDataPtr` |
+| `AnimInstanceExtInterface.h` | Register / GetDefaultTypes / GetFeatureDataMemory / `GetFeatureDataPtr` |
 | `AnimFeatureDataSlot.h` | 载荷槽：`CachedMemory` + External / Owned |
 | `AnimFeatureDataAccess.h` | `MakeMirrorVarName`、`FindStructProperty` |
 | `AnimNodeFunctionBinding.h` | AnimNode 回调委托与 Binding |
 | `AnimInstance_Ext.*` | Init/Reset、槽表、默认类型列表、AnimNode 三入口/注册表 |
 | `AnimBlueprintExtension_FeatureData.*` | Sync 镜像变量、编译期挂接 |
 | `FeatureDataAnimBPAccess.h` | 从 AnimBP CDO / Parent 读 `DefaultFeatureDataTypes` |
-| `AnimInstanceExtUncookedModule.*` | PreCompile、PropertyChanged、PostEngineInit |
+| `AnimFeatureDataUncookedModule.*` | PreCompile、PropertyChanged、PostEngineInit |
 
 ## 知识库索引
 
@@ -152,13 +152,13 @@ flowchart LR
 
 ### 9. UncookedOnly 模块
 
-- `AnimInstanceExtUncooked` 仅编辑器加载，不进 cooked 游戏包。  
+- `AnimFeatureDataUncooked` 仅编辑器加载，不进 cooked 游戏包。  
 - Runtime 模块不依赖编辑器 API；打包后只保留槽与接口逻辑。  
 - 模块 `Startup`：订阅 `OnBlueprintPreCompile`、`OnObjectPropertyChanged`；若启动时尚无 `GEditor`，则经 `OnPostEngineInit` 延迟绑定，并在 `Shutdown` 注销。
 
 ### 10. 接口与多重继承
 
-- `UAnimInstance_Ext`：`UAnimInstance` + `IAnimFeatureDataInterface`。  
+- `UAnimInstance_Ext`：`UAnimInstance` + `IAnimInstanceExtInterface`。  
 - 状态机能力（`IAnimStateMachineInterface`）与 FeatureData **刻意分离**，避免核心接口膨胀。  
 - 蓝图侧可读镜像；C++ 侧优先 `GetFeatureDataPtr`，不要假设存在「返回 `FInstancedStruct*`」的 External 路径（该 API 已删除）。
 
