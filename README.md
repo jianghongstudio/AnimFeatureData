@@ -152,7 +152,7 @@ flowchart LR
 
 ### 9. UncookedOnly 模块
 
-- `AnimFeatureDataUncooked` 仅编辑器加载，不进 cooked 游戏包。  
+- `AnimInstanceExtUncooked` 仅编辑器加载，不进 cooked 游戏包。  
 - Runtime 模块不依赖编辑器 API；打包后只保留槽与接口逻辑。  
 - 模块 `Startup`：订阅 `OnBlueprintPreCompile`、`OnObjectPropertyChanged`；若启动时尚无 `GEditor`，则经 `OnPostEngineInit` 延迟绑定，并在 `Shutdown` 注销。
 

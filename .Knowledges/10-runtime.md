@@ -2,7 +2,7 @@
 
 > **角色**：运行时行为、指针约定、派生兼容、GC 与线程注意。  
 > **何时阅读**：改 Slot / Register / GetMemory；排查 null、脏数据、怀疑 GC。  
-> **相关源码**：`AnimFeatureDataSlot.h`、`AnimInstance_FeatureData.cpp`、`AnimFeatureDataInterface.h`、`AnimFeatureDataAccess.h`  
+> **相关源码**：`AnimFeatureDataSlot.h`、`AnimInstance_Ext.cpp`、`AnimFeatureDataInterface.h`、`AnimFeatureDataAccess.h`  
 > **最后更新**：2026-07-20
 
 ## AnimNode 注册与分发
