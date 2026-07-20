@@ -72,9 +72,9 @@ flowchart LR
 
 ```mermaid
 flowchart TB
-  Node["AnimBP 节点<br/>Tag = Cycle（FAnimSubsystem_Tag）<br/>Functions 三槽 → AnimNode_On*"]
-  Ext["UAnimInstance_Ext<br/>NodeIndex → FAnimNodeFunctionBinding::Broadcast"]
-  Reg["RegisterAnimNodeFunction(TEXT(\"Cycle\"))<br/>.OnUpdate.AddUObject(...)"]
+  Node["AnimBP 节点<br/>Tag = Cycle / FAnimSubsystem_Tag<br/>Functions 三槽 → AnimNode_On*"]
+  Ext["UAnimInstance_Ext<br/>NodeIndex → Binding.Broadcast"]
+  Reg["RegisterAnimNodeFunction Tag=Cycle<br/>OnUpdate.AddUObject"]
   Node --> Ext
   Reg --> Ext
 ```
