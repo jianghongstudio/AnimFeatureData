@@ -5,13 +5,17 @@
 > **相关源码**：`AnimFeatureDataSlot.h`、`AnimInstance_Ext.cpp`、`AnimInstanceExtInterface.h`、`AnimFeatureDataAccess.h`  
 > **最后更新**：2026-07-20
 
+## 宿主接口
+
+运行时入口是 `IAnimInstanceExtInterface`（`UAnimInstance_Ext` 实现）：FeatureData 的 Register/Get **与** AnimNode Tag 注册表同属此接口；领域 API 名仍用 FeatureData 前缀。
+
 ## AnimNode 注册与分发
 
 - 接口：`IAnimInstanceExtInterface::RegisterAnimNodeFunction(Tag)` / `Unregister` / `Clear`  
 - 实现：`TMap<int32, FAnimNodeFunctionBinding>`（Register 时 Tag → `FAnimSubsystem_Tag` 解析节点 Index）  
 - 入口：`AnimNode_On*` → `Node.GetNodeIndex()` → Broadcast  
 - `ClearAnimNodeFunctions`：`NativeUninitializeAnimation` 清空  
-- 玩法 Tag 由各 AnimState 的 `AnimNodeTag_*` 提供；State 经接口注册
+- 玩法 Tag 由调用方自行定义与持有；经 `IAnimInstanceExtInterface` 注册
 
 ## Register 与取址
 
@@ -76,7 +80,7 @@ GetFeatureDataMemory(Requested)
 
 ## 线程
 
-- 写：游戏线程 State / 逻辑 `GetMutablePtr`。  
+- 写：常见于游戏线程上的玩法逻辑（`GetFeatureDataPtr` / 自写 Helper）。  
 - 读：Anim 线程 Property Access（常见 ThreadSafe Context）。
 
 ## 常见失败

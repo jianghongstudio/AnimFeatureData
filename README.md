@@ -7,70 +7,129 @@
 
 ## 要解决什么
 
-动画玩法常需要跨状态共享的轻量数据（例如 Jump / Land / Sprint 标志）。若全部焊在 `UAnimInstance` 子类成员上：
+本插件同时提供两类能力，都挂在 `UAnimInstance_Ext` / `IAnimInstanceExtInterface` 上：
 
-- 核心 AnimInstance 会随玩法膨胀，功能难以拔插
-- AnimBP 转移条件要读这些字段时，又希望走 **Property Access Fast Path**，而不是每帧 Blueprint 拷贝
+| 能力 | 痛点 | 做法 |
+|------|------|------|
+| **FeatureData** | 玩法数据焊在 AnimInstance 成员上 → 类膨胀、难拔插；AnimBP 又要 Fast Path | `UScriptStruct` 槽 + AnimBP 整包镜像 |
+| **AnimNodeFunction** | AnimInstance 上堆满 `SetUpAnim_*` / `UpdateAnim_*`；玩法与图节点硬绑定 | 引擎节点 **Tag** + 三入口分发 + 运行时按 Tag 注册回调 |
 
-本插件的做法：
-
-1. **运行时**：用 `UScriptStruct` 类型槽（`FAnimFeatureDataSlot`）挂可拔插数据  
-2. **编辑器**：按 `DefaultFeatureDataTypes` 在 AnimBP 上自动生成**整包镜像变量**（名见下），供标准 Properties / Property Access 绑定  
-3. **无 AnimSubsystem**：数据就在 AnimInstance 上（镜像 UPROPERTY 或 Owned `FInstancedStruct`）  
-4. **AnimNode Tag 分发**：`RegisterAnimNodeFunction` + AnimBP 三入口（依赖 `AnimGraphRuntime`）
-
-领域 Struct（如 `FAnimLocomotionContext`）在 **AnimStateMachine**；玩法 Tag 常量由各 AnimState 维持；本插件只提供泛型内核。
+二者独立：可以只用 FeatureData、只用 AnimNodeFunction，或两者一起用。本插件不附带领域 Struct 或玩法 Tag 常量；由项目自行定义并接入。
 
 ## 模块
 
 | 模块 | 类型 | LoadingPhase | 职责 |
 |------|------|--------------|------|
-| `AnimInstanceExt` | Runtime | Default | 接口、基类 AnimInstance、双槽、命名/反射查找 |
-| `AnimFeatureDataUncooked` | UncookedOnly | PreDefault | AnimBP Extension：同步镜像变量；PreCompile / PropertyChanged 触发 Sync |
+| `AnimInstanceExt` | Runtime | Default | 宿主：FeatureData 槽 + AnimNode 注册表 / 三入口 |
+| `AnimFeatureDataUncooked` | UncookedOnly | PreDefault | **仅** FeatureData：AnimBP 镜像 Sync |
 
-依赖插件：`StructUtils`（`FInstancedStruct`）。
+依赖：`StructUtils`（FeatureData Owned 槽）；Runtime 另依赖 `AnimGraphRuntime`（AnimNode 入口签名）。
 
-## 核心概念（30 秒）
+---
+
+## FeatureData：概念
+
+跨状态共享的轻量 USTRUCT 数据（标志、采样、Settings…），以**类型槽**挂在 AnimInstance 上，而不是散装成员。
 
 ```mermaid
 flowchart LR
   Defaults[DefaultFeatureDataTypes] --> Init[InitFeatureData / Register]
   Init --> Slot{AnimBP 有镜像 UPROPERTY?}
-  Slot -->|是| Ext[ExternalProperty 指向镜像内存]
-  Slot -->|否| Own[OwnedData FInstancedStruct]
-  Ext --> Ptr[GetFeatureDataPtr]
+  Slot -->|是| Ext[External：读写镜像内存]
+  Slot -->|否| Own[Owned：FInstancedStruct]
+  Ext --> Ptr[GetFeatureDataPtr / Ref]
   Own --> Ptr
-  Sync[Uncooked Sync] --> Mirror[镜像变量 StructName 或 FeatureDataMirrorName]
+  Sync[AnimFeatureDataUncooked Sync] --> Mirror[镜像变量]
   Mirror --> Ext
-  Bind[AnimBP Properties 绑定] --> Mirror
 ```
 
 | 名称 | 含义 |
 |------|------|
-| FeatureData | 挂在 AnimInstance 上的可拔插 USTRUCT 数据 |
-| External 槽 | 有同名镜像 `FStructProperty` 时，直接读写该属性内存（Fast Path 同源） |
-| Owned 槽 | 无镜像时，槽内自持 `FInstancedStruct`（典型：仅运行时 `RegisterFeatureData`） |
-| Sync | 编辑器按类型列表增删 AnimBP `NewVariables` 中的镜像变量 |
+| FeatureData | 可拔插功能数据（`USTRUCT` 实例） |
+| External 槽 | 有镜像 `FStructProperty` → 与 AnimBP Fast Path **同一块内存** |
+| Owned 槽 | 无镜像时槽内自持 `FInstancedStruct`（典型：仅运行时 Register） |
+| Sync | 编辑器按 `DefaultFeatureDataTypes` 增删 AnimBP `NewVariables` 镜像 |
+| 镜像名 | meta `FeatureDataMirrorName`，否则 `Struct->GetName()` |
 
-## 快速接入
+**约定**：同继承链只留一份最具体载荷；Register 把 Base/Ex 写入同一 Index；External Base 上再 Register Ex 会拒绝（应改 Default 挂叶子类型）。细节见 [.Knowledges/10-runtime.md](.Knowledges/10-runtime.md)。
 
-1. AnimInstance 继承 `UAnimInstance_Ext`（或自行实现 `IAnimInstanceExtInterface`）  
-2. 在构造函数或 Class Defaults 配置 `DefaultFeatureDataTypes`  
-3. 项目 / 其它插件依赖并启用 `AnimInstanceExt`  
-4. 打开对应 AnimBP 编译一次：应出现镜像变量（默认=`Struct->GetName()`）  
-5. 转移条件 Pin → Bind → **Properties** → 展开镜像 Struct → 选字段  
-6. C++：`GetFeatureDataPtr<T>()` 或领域 Helper（如 `AnimLocomotionContext::GetMutablePtr`）
+### FeatureData：使用
+
+1. 依赖并启用插件 `AnimInstanceExt`（及 `StructUtils`）。  
+2. AnimInstance 继承 `UAnimInstance_Ext`（或实现 `IAnimInstanceExtInterface`）。  
+3. 配置 `DefaultFeatureDataTypes`（构造函数或 Class Defaults）；需要 Fast Path 的类型必须进此列表。  
+4. 编译对应 AnimBP → 出现镜像整包变量。  
+5. AnimBP：转移条件等 → Bind → **Properties** → 展开镜像 → 选字段（Thread Safe Property Access）。  
+6. C++：`GetFeatureDataPtr<T>()` / `GetFeatureDataRef<T>()`（或项目自写的 typed Helper）。
+
+仅运行时 `RegisterFeatureData`、且从未 Sync 镜像 → Owned，AnimBP 不可见。镜像 Sync 细节见 [.Knowledges/20-editor-sync.md](.Knowledges/20-editor-sync.md)。
+
+---
+
+## AnimNodeFunction：概念
+
+把「某个 AnimGraph 节点在 InitialUpdate / BecomeRelevant / Update 时该干什么」从 AnimInstance 成员函数拆成：**图上 Tag + 统一三入口 + 运行时按 Tag 注册回调**。
+
+```text
+AnimBP 节点
+  · Tag = "Cycle"（引擎 FAnimSubsystem_Tag）
+  · Functions 三槽 → AnimNode_OnInitialUpdate / OnBecomeRelevant / OnUpdate
+        ↓
+UAnimInstance_Ext：NodeIndex → FAnimNodeFunctionBinding::Broadcast
+        ↑
+RegisterAnimNodeFunction(TEXT("Cycle")).OnUpdate.AddUObject(...)
+```
+
+| 名称 | 含义 |
+|------|------|
+| Tag | 引擎 AnimGraph 节点 Tag（`FName`）；本插件**不**定义玩法 Tag 常量 |
+| 三入口 | `AnimNode_OnInitialUpdate` / `OnBecomeRelevant` / `OnUpdate`（`BlueprintThreadSafe`） |
+| `FAnimNodeFunctionBinding` | 同一 Tag 上的三个 `FOnAnimNodeFunction` 多播 |
+| Register / Unregister / Clear | 按 Tag 解析节点 Index 后挂接 / 移除 / 清空（Uninitialize 时 Clear） |
+
+未 Register 的 Tag：入口 no-op。建议在玩法对象自身生命周期里 Register/Unregister，**不要**在 AnimInstance 上堆满玩法专用入口函数。
+
+### AnimNodeFunction：使用
+
+**AnimBP（一次配置）**
+
+1. 选中目标 AnimGraph 节点 → 设置引擎 **Tag**（与 C++ 注册用的 `FName` 一致）。  
+2. 节点 Functions：  
+   - Initial Update → `AnimNode_OnInitialUpdate`  
+   - Become Relevant → `AnimNode_OnBecomeRelevant`  
+   - Update → `AnimNode_OnUpdate`  
+3. 编译 AnimBP（Tag 子系统才能解析到节点 Index）。
+
+**C++（按 Tag 挂回调）**
+
+```cpp
+// 取得宿主接口（AnimInstance 实现 IAnimInstanceExtInterface）
+IAnimInstanceExtInterface* Ext = Cast<IAnimInstanceExtInterface>(AnimInstance);
+
+// 注册：Tag → Binding，再挂需要的槽
+FAnimNodeFunctionBinding& Binding = Ext->RegisterAnimNodeFunction(FName(TEXT("Cycle")));
+Binding.OnBecomeRelevant.AddUObject(this, &UMyType::SetUpAnim_Cycle);
+Binding.OnUpdate.AddUObject(this, &UMyType::UpdateAnim_Cycle);
+
+// 卸载
+Ext->UnregisterAnimNodeFunction(FName(TEXT("Cycle")));
+```
 
 **约定**：
 
-- 需要 AnimBP Fast Path 的类型必须进 `DefaultFeatureDataTypes`；仅 State `FeatureDataTypesRequested` 且无镜像 → Owned。  
-- **派生一份载荷、Index 多类型**：Register 把 Base/Ex 指到同一槽；`Get` = `Find` → `CachedMemory`。需要扩展时在 Default 挂叶子类型（可用 `FeatureDataMirrorName` 对齐旧名）。External Base 上再 Register Ex 会报错拒绝。
+- Tag 字符串与 AnimBP 节点 Tag **完全一致**（大小写敏感）。  
+- 回调签名：`(const FAnimUpdateContext&, const FAnimNodeReference&)`。  
+- 只需 Update 时可只 `Add` `OnUpdate`；不必三个都绑。  
+- 典型模式：在负责该节点玩法的对象上持有 Tag 常量，于启用/停用时 Register / Unregister。  
+- 若某节点类型另有引擎专用 Initial 槽（如 PoseSearch），按其文档绑定，不必强行改走 `AnimNode_OnInitialUpdate`。
+
+---
 
 ## 源码地图
 
 | 路径 | 内容 |
 |------|------|
-| `AnimInstanceExtInterface.h` | Register / GetDefaultTypes / GetFeatureDataMemory / `GetFeatureDataPtr` |
+| `AnimInstanceExtInterface.h` | 宿主接口：FeatureData Register/Get + AnimNode Tag 注册 |
 | `AnimFeatureDataSlot.h` | 载荷槽：`CachedMemory` + External / Owned |
 | `AnimFeatureDataAccess.h` | `MakeMirrorVarName`、`FindStructProperty` |
 | `AnimNodeFunctionBinding.h` | AnimNode 回调委托与 Binding |
@@ -94,9 +153,10 @@ flowchart LR
 
 | 阶段 | 状态 |
 |------|------|
-| 从 AnimStateMachine 拆出泛型内核 | 已落地 |
-| 删除 ASM Subsystem / 迁移临时代码 | 已完成 |
+| FeatureData 槽 + AnimBP 镜像 Sync | 已落地 |
+| AnimNode Tag 三入口分发 | 已落地 |
 | AnimSharedMemory → AnimFeatureData → AnimInstanceExt 更名 | 已完成 |
+| 宿主接口 `IAnimInstanceExtInterface`；Uncooked 保留 `AnimFeatureDataUncooked` | 已完成 |
 | 删除自定义 Pin Binding 菜单（改用标准 Properties） | 已完成 |
 | ExternalProperty 缓存策略 | 保留（性能优先；日常 PIE 热编未复现悬空） |
 
@@ -158,11 +218,18 @@ flowchart LR
 
 ### 10. 接口与多重继承
 
-- `UAnimInstance_Ext`：`UAnimInstance` + `IAnimInstanceExtInterface`。  
-- 状态机能力（`IAnimStateMachineInterface`）与 FeatureData **刻意分离**，避免核心接口膨胀。  
+- `UAnimInstance_Ext`：`UAnimInstance` + `IAnimInstanceExtInterface`（宿主接口，覆盖 FeatureData + AnimNodeFunction）。  
+- 项目其它能力接口应与本宿主接口 **组合实现、勿互相继承**，避免核心接口膨胀。  
 - 蓝图侧可读镜像；C++ 侧优先 `GetFeatureDataPtr`，不要假设存在「返回 `FInstancedStruct*`」的 External 路径（该 API 已删除）。
 
-### 11. 并发注意（非 GC）
+### 11. AnimGraph 节点 Tag 与 Functions
 
-- State 常在游戏线程 `GetMutablePtr` 写；Anim 评估线程可能 Property Access 读。  
+- 引擎 `FAnimSubsystem_Tag`：按节点 Tag 查 NodeIndex；`RegisterAnimNodeFunction` 注册时解析并缓存。  
+- AnimBP 节点 Functions 三槽可绑到 AnimInstance 的 `UFUNCTION`；本插件提供统一的 `AnimNode_On*` 入口再二次分发。  
+- 入口标 `BlueprintThreadSafe`，与 Anim 评估线程调用约定一致；回调内仍应遵守线程安全（勿随便改 UObject 图）。
+
+### 12. 并发注意（非 GC）
+
+- FeatureData：常见写法是游戏线程写、`GetFeatureDataPtr` / Property Access 在 Anim 线程读。  
+- AnimNodeFunction：三入口在 Anim 线程路径上 Broadcast；回调实现需自洽（轻量读 Memory / 设节点参数等）。  
 - 对 bool 标志等轻量字段通常可接受；若 Struct 变大或强一致，需自行约定写入时机 / Context。

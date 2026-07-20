@@ -3,7 +3,13 @@
 > **角色**：镜像变量如何生成、何时 Sync、如何绑定。  
 > **何时阅读**：改 Extension / Module 触发逻辑；AnimBP 看不到 FeatureData。  
 > **相关源码**：`AnimBlueprintExtension_FeatureData.*`、`AnimFeatureDataUncookedModule.*`、`FeatureDataAnimBPAccess.h`  
-> **最后更新**：2026-07-17
+> **最后更新**：2026-07-20
+
+## 模块边界
+
+- 插件宿主：`AnimInstanceExt`（Runtime）。  
+- **FeatureData 专属** Uncooked 模块：`AnimFeatureDataUncooked`（仅镜像 Sync；不承载 AnimNodeFunction）。  
+- Extension：`UAnimBlueprintExtension_FeatureData`。
 
 ## Sync 做什么
 
@@ -16,8 +22,8 @@
 
 镜像名：`AnimFeatureDataAccess::MakeMirrorVarName`：
 
-1. 若 USTRUCT 有 meta **`FeatureDataMirrorName`** → 使用该完整变量名（例：`AnimFastPath_Locomotion`）。  
-2. 否则 → `Struct->GetName()`（例：`AnimLocomotionContext`）。
+1. 若 USTRUCT 有 meta **`FeatureDataMirrorName`** → 使用该完整变量名（例：`MyFastPathFlags`）。  
+2. 否则 → `Struct->GetName()`（例：自定义 `FMyFeature` → 变量名 `MyFeature`）。
 
 删除识别：
 
@@ -38,7 +44,7 @@
 
 1. 确保类型在 `DefaultFeatureDataTypes` 且 AnimBP 已编译出镜像。  
 2. 打开转移条件等 Details → Binding / Pin。  
-3. **Properties** → 找到镜像整包（如 `Anim Locomotion Context`）→ 展开字段。  
+3. **Properties** → 找到镜像整包（如 `My Feature`）→ 展开字段。  
 
 本插件**不再**提供自定义「FeatureData \| Struct \| Field」Pin Binding 菜单；Properties 路径足够。
 
