@@ -3,7 +3,15 @@
 > **角色**：运行时行为、指针约定、派生兼容、GC 与线程注意。  
 > **何时阅读**：改 Slot / Register / GetMemory；排查 null、脏数据、怀疑 GC。  
 > **相关源码**：`AnimFeatureDataSlot.h`、`AnimInstance_FeatureData.cpp`、`AnimFeatureDataInterface.h`、`AnimFeatureDataAccess.h`  
-> **最后更新**：2026-07-17
+> **最后更新**：2026-07-20
+
+## AnimNode 注册与分发
+
+- 接口：`IAnimFeatureDataInterface::RegisterAnimNodeFunction(Tag)` / `Unregister` / `Clear`  
+- 实现：`TMap<int32, FAnimNodeFunctionBinding>`（Register 时 Tag → `FAnimSubsystem_Tag` 解析节点 Index）  
+- 入口：`AnimNode_On*` → `Node.GetNodeIndex()` → Broadcast  
+- `ClearAnimNodeFunctions`：`NativeUninitializeAnimation` 清空  
+- 玩法 Tag 由各 AnimState 的 `AnimNodeTag_*` 提供；State 经接口注册
 
 ## Register 与取址
 

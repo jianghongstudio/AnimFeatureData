@@ -3,6 +3,10 @@
 #include "AnimInstance_FeatureData.h"
 
 #include "AnimFeatureDataAccess.h"
+#include "Animation/AnimClassInterface.h"
+#include "Animation/AnimNodeBase.h"
+#include "Animation/AnimNodeReference.h"
+#include "Animation/AnimSubsystem_Tag.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(AnimInstance_FeatureData)
 
@@ -21,6 +25,7 @@ void UAnimInstance_FeatureData::NativeInitializeAnimation()
 
 void UAnimInstance_FeatureData::NativeUninitializeAnimation()
 {
+	ClearAnimNodeFunctions();
 	ResetFeatureData();
 	Super::NativeUninitializeAnimation();
 }
@@ -105,4 +110,87 @@ void UAnimInstance_FeatureData::RegisterFeatureData(UScriptStruct* InStruct)
 	const int32 NewIndex = FeatureDataSlots.AddDefaulted();
 	BindSlot(FeatureDataSlots[NewIndex], InStruct);
 	IndexTypeChain(InStruct, NewIndex);
+}
+
+void UAnimInstance_FeatureData::ClearAnimNodeFunctions()
+{
+	AnimNodeFunctionBindings.Reset();
+}
+
+FAnimNodeFunctionBinding& UAnimInstance_FeatureData::RegisterAnimNodeFunction(FName AnimNodeTag)
+{
+	int32 NodeIndex = INDEX_NONE;
+	if (AnimNodeTag != NAME_None)
+	{
+		if (IAnimClassInterface* AnimClass = IAnimClassInterface::GetFromClass(GetClass()))
+		{
+			if (const FAnimSubsystem_Tag* TagSubsystem = AnimClass->FindSubsystem<FAnimSubsystem_Tag>())
+			{
+				NodeIndex = TagSubsystem->FindNodeIndexByTag(AnimNodeTag);
+			}
+		}
+	}
+
+	if (NodeIndex == INDEX_NONE)
+	{
+		UE_LOG(LogAnimFeatureData, Warning,
+			TEXT("RegisterAnimNodeFunction: no AnimGraph node for Tag '%s' on '%s'."),
+			*AnimNodeTag.ToString(), *GetClass()->GetName());
+	}
+
+	return AnimNodeFunctionBindings.FindOrAdd(NodeIndex);
+}
+
+void UAnimInstance_FeatureData::UnregisterAnimNodeFunction(FName AnimNodeTag)
+{
+	if (AnimNodeTag == NAME_None)
+	{
+		return;
+	}
+
+	int32 NodeIndex = INDEX_NONE;
+	if (IAnimClassInterface* AnimClass = IAnimClassInterface::GetFromClass(GetClass()))
+	{
+		if (const FAnimSubsystem_Tag* TagSubsystem = AnimClass->FindSubsystem<FAnimSubsystem_Tag>())
+		{
+			NodeIndex = TagSubsystem->FindNodeIndexByTag(AnimNodeTag);
+		}
+	}
+
+	AnimNodeFunctionBindings.Remove(NodeIndex);
+}
+
+FAnimNodeFunctionBinding* UAnimInstance_FeatureData::FindAnimNodeFunctionBinding(const FAnimNodeReference& Node)
+{
+	const FAnimNode_Base* NodePtr = Node.GetAnimNodePtr<FAnimNode_Base>();
+	if (!NodePtr)
+	{
+		return nullptr;
+	}
+
+	return AnimNodeFunctionBindings.Find(NodePtr->GetNodeIndex());
+}
+
+void UAnimInstance_FeatureData::AnimNode_OnInitialUpdate(const FAnimUpdateContext& Context, const FAnimNodeReference& Node)
+{
+	if (FAnimNodeFunctionBinding* Binding = FindAnimNodeFunctionBinding(Node))
+	{
+		Binding->OnInitialUpdate.Broadcast(Context, Node);
+	}
+}
+
+void UAnimInstance_FeatureData::AnimNode_OnBecomeRelevant(const FAnimUpdateContext& Context, const FAnimNodeReference& Node)
+{
+	if (FAnimNodeFunctionBinding* Binding = FindAnimNodeFunctionBinding(Node))
+	{
+		Binding->OnBecomeRelevant.Broadcast(Context, Node);
+	}
+}
+
+void UAnimInstance_FeatureData::AnimNode_OnUpdate(const FAnimUpdateContext& Context, const FAnimNodeReference& Node)
+{
+	if (FAnimNodeFunctionBinding* Binding = FindAnimNodeFunctionBinding(Node))
+	{
+		Binding->OnUpdate.Broadcast(Context, Node);
+	}
 }

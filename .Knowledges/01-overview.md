@@ -4,7 +4,7 @@
 > **何时阅读**：改 Register / Sync / 接入新类型。  
 > **相关源码**：`AnimFeatureDataSlot.h`、`AnimInstance_FeatureData.*`、`AnimBlueprintExtension_FeatureData.*`  
 > **相关文档**：[00-routing.md](00-routing.md)、[10-runtime.md](10-runtime.md)、[20-editor-sync.md](20-editor-sync.md)  
-> **最后更新**：2026-07-17
+> **最后更新**：2026-07-20
 
 ## 要解决什么
 
@@ -14,6 +14,7 @@
 | 玩法穿透核心 AnimInstance | 核心不堆玩法成员；经 `IAnimFeatureDataInterface` 访问 |
 | AnimBP 要 Fast Path | Sync 生成整包镜像 UPROPERTY（默认 `Struct->GetName()`，或 meta `FeatureDataMirrorName`）；标准 Properties 绑定字段 |
 | 派生扩展 | 同一继承链**只留一条最具体槽**；`GetFeatureDataPtr<Base>()` 可落到 Ex |
+| AnimNode 按 Tag 分发 | `RegisterAnimNodeFunction` + 三入口 `AnimNode_On*`（玩法 Tag 常量由调用方提供） |
 
 ## 模型
 
@@ -58,12 +59,23 @@
 4. 编译 AnimBP，确认镜像变量出现。  
 5. C++ 用 `GetFeatureDataPtr<T>()`；AnimBP 用 Properties 绑定。
 
+## AnimNode Tag 分发（泛型）
+
+| API | 说明 |
+|-----|------|
+| `RegisterAnimNodeFunction` / `Unregister` / `Clear` | Tag 解析为节点 Index → `FAnimNodeFunctionBinding` |
+| `AnimNode_OnInitialUpdate` / `OnBecomeRelevant` / `OnUpdate` | AnimBP 三槽入口（`BlueprintThreadSafe`） |
+| `AnimNodeFunctionBinding.h` | `FOnAnimNodeFunction` / Binding（**无**玩法 Tag 常量） |
+
+`NativeUninitializeAnimation` 时 `ClearAnimNodeFunctions`。玩法 Tag 常量由各 AnimState 自己维持（如 Game 侧 `UAnimState_Moving::AnimNodeTag_Cycle`）；State 在自身 Init/UnInit 注册，见 ASM [14-animbp-integration.md](../../AnimStateMachine/.Knowledges/14-animbp-integration.md)。
+
 ## 与 AnimStateMachine 的边界
 
 | 本插件 | AnimStateMachine |
 |--------|------------------|
 | 泛型槽、Sync、接口 | `FAnimLocomotionContext` 等领域 Struct |
+| AnimNode 注册表 + 三入口（亦在 `IAnimFeatureDataInterface`） | 薄默认 State 回调；Tag 常量在各 State 上 |
 | `UAnimInstance_FeatureData` | `UAnimInstance_SM` 继承并默认注册 Locomotion |
-| — | State `FeatureDataTypesRequested` 在 `InitializeState` 时 Register |
+| — | State `FeatureDataTypesRequested` / AnimNode Register 在 `InitializeState` |
 
 状态机接口与 FeatureData 接口**不继承**，能力分离。

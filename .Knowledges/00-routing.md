@@ -12,6 +12,7 @@
 | 理解插件做什么 / 模块边界 | [README.md](../README.md)、[01-overview.md](01-overview.md) | [02-glossary.md](02-glossary.md) |
 | 查术语 | [02-glossary.md](02-glossary.md) | — |
 | 改 Register / Init / GetFeatureDataPtr / 槽表 / 派生 | [10-runtime.md](10-runtime.md) | [01-overview.md](01-overview.md) |
+| 改 AnimNode Tag 三入口 / RegisterAnimNodeFunction | [10-runtime.md](10-runtime.md)、[01-overview.md](01-overview.md) | ASM [14-animbp-integration.md](../../AnimStateMachine/.Knowledges/14-animbp-integration.md) |
 | 查 GC / 指针生命周期 / 线程 | [10-runtime.md](10-runtime.md) | README「UE 知识点」 |
 | 改 AnimBP 镜像 Sync / 编译触发 | [20-editor-sync.md](20-editor-sync.md) | [01-overview.md](01-overview.md) |
 | 接入新 AnimInstance / 新 Feature Struct / 派生扩展 | [01-overview.md](01-overview.md)、[10-runtime.md](10-runtime.md) | 消费方 ASM 文档 |

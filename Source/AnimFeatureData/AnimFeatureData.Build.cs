@@ -14,6 +14,7 @@ public class AnimFeatureData : ModuleRules
 				"Core",
 				"CoreUObject",
 				"Engine",
+				"AnimGraphRuntime",
 				"StructUtils",
 			}
 		);

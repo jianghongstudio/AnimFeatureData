@@ -3,7 +3,7 @@
 > **角色**：AnimInstance 可拔插功能数据（Feature Data）插件索引与总览。  
 > **何时阅读**：接入 FeatureData、改 Slot / Sync、或需要理解本插件所用 UE 机制时。  
 > **知识库**：[.Knowledges/00-routing.md](.Knowledges/00-routing.md)  
-> **最后更新**：2026-07-16
+> **最后更新**：2026-07-20
 
 ## 要解决什么
 
@@ -16,9 +16,10 @@
 
 1. **运行时**：用 `UScriptStruct` 类型槽（`FAnimFeatureDataSlot`）挂可拔插数据  
 2. **编辑器**：按 `DefaultFeatureDataTypes` 在 AnimBP 上自动生成**整包镜像变量**（名见下），供标准 Properties / Property Access 绑定  
-3. **无 AnimSubsystem**：数据就在 AnimInstance 上（镜像 UPROPERTY 或 Owned `FInstancedStruct`）
+3. **无 AnimSubsystem**：数据就在 AnimInstance 上（镜像 UPROPERTY 或 Owned `FInstancedStruct`）  
+4. **AnimNode Tag 分发**：`RegisterAnimNodeFunction` + AnimBP 三入口（依赖 `AnimGraphRuntime`）
 
-领域 Struct（如 `FAnimLocomotionContext`）仍定义在 **AnimStateMachine**；本插件只提供泛型内核。
+领域 Struct（如 `FAnimLocomotionContext`）在 **AnimStateMachine**；玩法 Tag 常量由各 AnimState 维持；本插件只提供泛型内核。
 
 ## 模块
 
@@ -72,7 +73,8 @@ flowchart LR
 | `AnimFeatureDataInterface.h` | Register / GetDefaultTypes / GetFeatureDataMemory / `GetFeatureDataPtr` |
 | `AnimFeatureDataSlot.h` | 载荷槽：`CachedMemory` + External / Owned |
 | `AnimFeatureDataAccess.h` | `MakeMirrorVarName`、`FindStructProperty` |
-| `AnimInstance_FeatureData.*` | Init/Reset、槽表、默认类型列表 |
+| `AnimNodeFunctionBinding.h` | AnimNode 回调委托与 Binding |
+| `AnimInstance_FeatureData.*` | Init/Reset、槽表、默认类型列表、AnimNode 三入口/注册表 |
 | `AnimBlueprintExtension_FeatureData.*` | Sync 镜像变量、编译期挂接 |
 | `FeatureDataAnimBPAccess.h` | 从 AnimBP CDO / Parent 读 `DefaultFeatureDataTypes` |
 | `AnimFeatureDataUncookedModule.*` | PreCompile、PropertyChanged、PostEngineInit |

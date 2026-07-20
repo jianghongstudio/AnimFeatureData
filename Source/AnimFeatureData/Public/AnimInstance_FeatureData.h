@@ -5,13 +5,18 @@
 #include "CoreMinimal.h"
 #include "AnimFeatureDataInterface.h"
 #include "AnimFeatureDataSlot.h"
+#include "AnimNodeFunctionBinding.h"
 #include "Animation/AnimInstance.h"
 #include "AnimInstance_FeatureData.generated.h"
+
+struct FAnimNodeReference;
+struct FAnimUpdateContext;
 
 /**
  * FeatureData AnimInstance 基类。
  * NativeInitialize → InitFeatureData；NativeUninitialize → ResetFeatureData。
  * 子类配置 DefaultFeatureDataTypes 即可。
+ * 同时提供 AnimNode Tag 分发（三入口 + RegisterAnimNodeFunction）。
  */
 UCLASS()
 class ANIMFEATUREDATA_API UAnimInstance_FeatureData : public UAnimInstance, public IAnimFeatureDataInterface
@@ -53,15 +58,33 @@ public:
 		return nullptr;
 	}
 
+	/** 按 AnimGraph 节点 Tag 注册 InitialUpdate / BecomeRelevant / Update 回调。 */
+	virtual FAnimNodeFunctionBinding& RegisterAnimNodeFunction(FName AnimNodeTag) override;
+	virtual void UnregisterAnimNodeFunction(FName AnimNodeTag) override;
+	virtual void ClearAnimNodeFunctions() override;
+
+	/** AnimBP 统一入口：节点 Tag → 已注册回调（BlueprintThreadSafe）。 */
+	UFUNCTION(BlueprintCallable, Category = "AnimNodeFunctions", meta = (BlueprintThreadSafe))
+	void AnimNode_OnInitialUpdate(const FAnimUpdateContext& Context, const FAnimNodeReference& Node);
+
+	UFUNCTION(BlueprintCallable, Category = "AnimNodeFunctions", meta = (BlueprintThreadSafe))
+	void AnimNode_OnBecomeRelevant(const FAnimUpdateContext& Context, const FAnimNodeReference& Node);
+
+	UFUNCTION(BlueprintCallable, Category = "AnimNodeFunctions", meta = (BlueprintThreadSafe))
+	void AnimNode_OnUpdate(const FAnimUpdateContext& Context, const FAnimNodeReference& Node);
+
+    
+    virtual void NativeInitializeAnimation() override;
+    virtual void NativeUninitializeAnimation() override;
+    
 protected:
 	virtual void InitFeatureData();
 	virtual void ResetFeatureData();
 
-	virtual void NativeInitializeAnimation() override;
-	virtual void NativeUninitializeAnimation() override;
-
 	void BindSlot(FAnimFeatureDataSlot& Slot, UScriptStruct* InStruct);
 	void IndexTypeChain(UScriptStruct* InStruct, int32 SlotIndex);
+
+	FAnimNodeFunctionBinding* FindAnimNodeFunctionBinding(const FAnimNodeReference& Node);
 
 	/** 同链唯一载荷。 */
 	UPROPERTY(Transient)
@@ -70,4 +93,7 @@ protected:
 	/** 类型 → 槽下标（含 Super）；Get = Find → CachedMemory。 */
 	UPROPERTY(Transient)
 	TMap<TObjectPtr<UScriptStruct>, int32> FeatureDataIndex;
+
+	/** 节点 Index → 回调（Register 时由 Tag 解析 Index）。 */
+	TMap<int32, FAnimNodeFunctionBinding> AnimNodeFunctionBindings;
 };
