@@ -70,14 +70,13 @@ flowchart LR
 
 把「某个 AnimGraph 节点在 InitialUpdate / BecomeRelevant / Update 时该干什么」从 AnimInstance 成员函数拆成：**图上 Tag + 统一三入口 + 运行时按 Tag 注册回调**。
 
-```text
-AnimBP 节点
-  · Tag = "Cycle"（引擎 FAnimSubsystem_Tag）
-  · Functions 三槽 → AnimNode_OnInitialUpdate / OnBecomeRelevant / OnUpdate
-        ↓
-UAnimInstance_Ext：NodeIndex → FAnimNodeFunctionBinding::Broadcast
-        ↑
-RegisterAnimNodeFunction(TEXT("Cycle")).OnUpdate.AddUObject(...)
+```mermaid
+flowchart TB
+  Node["AnimBP 节点<br/>Tag = Cycle（FAnimSubsystem_Tag）<br/>Functions 三槽 → AnimNode_On*"]
+  Ext["UAnimInstance_Ext<br/>NodeIndex → FAnimNodeFunctionBinding::Broadcast"]
+  Reg["RegisterAnimNodeFunction(TEXT(\"Cycle\"))<br/>.OnUpdate.AddUObject(...)"]
+  Node --> Ext
+  Reg --> Ext
 ```
 
 | 名称 | 含义 |
