@@ -3,7 +3,7 @@
 > **角色**：运行时行为、指针约定、派生兼容、GC 与线程注意。  
 > **何时阅读**：改 Slot / Register / GetMemory；排查 null、脏数据、怀疑 GC。  
 > **相关源码**：`AnimFeatureDataSlot.h`、`AnimInstance_Ext.cpp`、`AnimInstanceExtInterface.h`、`AnimFeatureDataAccess.h`  
-> **最后更新**：2026-07-20
+> **最后更新**：2026-07-21
 
 ## 宿主接口
 
@@ -21,21 +21,25 @@
 
 - `FeatureDataSlots`：同链一份载荷（`CachedMemory` 在 Bind 时写好）  
 - `FeatureDataIndex`：类型 → 槽下标（Register 写入 InStruct 及 Super）  
-- **Get = `Index.Find` → `Slots[i].CachedMemory`**（无扫表、无 External/Owned 分支）
+- **Get = `Index.Find` → 校验 `Slot.StructType` 与请求类型兼容 → `CachedMemory`**（无扫表、无 External/Owned 分支）
 
 ```text
 RegisterFeatureData(InStruct)
   if Index 已有 InStruct → return
   if Index 已有某个 Super
-    External → 报错拒绝
-    Owned → Bind 升级 + IndexTypeChain
+    External → Error/ensure 拒绝
+    Owned 且 InStruct 非 Slot.StructType 派生 → Warning 拒绝（兄弟/异支）
+    Owned 且同链升级 → Bind + IndexTypeChain
   else 新槽 + IndexTypeChain
 
 GetFeatureDataMemory(Requested)
-  Index.Find → CachedMemory
+  Index.Find → Slot.StructType 为 Requested 或其派生 → CachedMemory
+  否则 nullptr
 ```
 
-`GetFeatureDataPtr<T>()` = `static_cast<T*>(GetFeatureDataMemory(T::StaticStruct()))`。
+- `GetFeatureDataPtr<T>()`（const）= `static_cast` + `GetFeatureDataMemory`。  
+- `GetFeatureDataPtr<T>(bAutoRegister = false)`（非 const）：默认只取址；`true` 时未命中则尝试 `RegisterFeatureData`，仍可能失败返回 `nullptr`（External 升级拒绝、兄弟冲突等）。  
+- **已删除** `GetFeatureDataRef`（Register 可能失败，不宜 check 必成功）。
 
 ## 派生：一份载荷，Base/Ex 同下标
 
@@ -43,11 +47,13 @@ GetFeatureDataMemory(Requested)
 |------|-------------|------|
 | Ex（Index 已含 Base） | Base | `Contains` 直接忽略 |
 | Base + Owned | Ex | 原地升级 + Index 写入 Ex |
+| A（Owned） | 兄弟 B（共享祖先、互不为派生） | **拒绝**并 Warning；槽保持 A |
 | Base（External） | Ex | **拒绝**并 Error/ensure |
 | 无关类型 | — | 新开一槽 |
 
 **External Base → Ex 被拒绝的原因**：镜像 UPROPERTY 按基类布局分配，不能原地容纳派生。  
-**正确做法**：在 `DefaultFeatureDataTypes` 挂派生类型，Sync/编译 AnimBP；Sync 会把 Base 镜像升级为 Ex 并 Rename 图内路径。
+**兄弟拒绝的原因**：同链只留一份最具体载荷；重绑会留下旧叶子 Index，造成类型混淆读。  
+**正确做法**：在 `DefaultFeatureDataTypes` 挂派生类型，Sync/编译 AnimBP；Sync 会把 Base 镜像升级为 Ex 并 Rename 图内路径。同链不要挂两个互为兄弟的叶子。
 
 `GetFeatureDataPtr<Ex>()` 在仅注册 Base 时仍为 `nullptr`（Index 无 Ex 键）。
 
@@ -87,7 +93,8 @@ GetFeatureDataMemory(Requested)
 
 | 现象 | 检查 |
 |------|------|
-| ptr == nullptr | 是否已 Init；类型是否 Register；查 Ex 时是否只注册了 Base |
+| ptr == nullptr | 是否已 Init；类型是否 Register；查 Ex 时是否只注册了 Base；`bAutoRegister` 后仍可能因冲突失败 |
 | `GetPtr<Ex>()` 为 null | Default 是否仍只挂了 Base；External 升级是否被拒绝（看日志） |
 | C++ 与 AnimBP 不一致 | 是否 External；镜像类型是否为最具体类型 |
-| 拒绝升级报错 | 把派生挂进 `DefaultFeatureDataTypes` 并 Sync/编译 |
+| 拒绝升级报错（Error） | 把派生挂进 `DefaultFeatureDataTypes` 并 Sync/编译 |
+| 兄弟注册 Warning | 同链已有另一叶子；改 Default / 注册顺序，只保留最具体类型 |

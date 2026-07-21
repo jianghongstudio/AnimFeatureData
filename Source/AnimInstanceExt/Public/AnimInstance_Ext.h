@@ -43,7 +43,11 @@ public:
 	{
 		if (const int32* SlotIndex = FeatureDataIndex.Find(InStruct))
 		{
-			return FeatureDataSlots[*SlotIndex].CachedMemory;
+			const FAnimFeatureDataSlot& Slot = FeatureDataSlots[*SlotIndex];
+			if (Slot.StructType && (Slot.StructType == InStruct || Slot.StructType->IsChildOf(InStruct)))
+			{
+				return Slot.CachedMemory;
+			}
 		}
 		return nullptr;
 	}
@@ -52,7 +56,11 @@ public:
 	{
 		if (const int32* SlotIndex = FeatureDataIndex.Find(InStruct))
 		{
-			return FeatureDataSlots[*SlotIndex].CachedMemory;
+			const FAnimFeatureDataSlot& Slot = FeatureDataSlots[*SlotIndex];
+			if (Slot.StructType && (Slot.StructType == InStruct || Slot.StructType->IsChildOf(InStruct)))
+			{
+				return Slot.CachedMemory;
+			}
 		}
 		return nullptr;
 	}

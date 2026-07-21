@@ -102,6 +102,17 @@ void UAnimInstance_Ext::RegisterFeatureData(UScriptStruct* InStruct)
 			return;
 		}
 
+		if (Slot.StructType && !InStruct->IsChildOf(Slot.StructType))
+		{
+			UE_LOG(LogAnimInstanceExt, Warning,
+				TEXT("AnimInstanceExt: cannot register '%s' — slot already bound to sibling/incompatible '%s' "
+					 "(shared ancestor '%s'). Same chain keeps one most-specific payload."),
+				*InStruct->GetName(),
+				*Slot.StructType->GetName(),
+				*Super->GetName());
+			return;
+		}
+
 		BindSlot(Slot, InStruct);
 		IndexTypeChain(InStruct, *ExistingIndex);
 		return;

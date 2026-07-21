@@ -3,7 +3,7 @@
 > **角色**：AnimInstance 扩展宿主插件（FeatureData 槽 + AnimNodeFunction Tag 分发）。  
 > **何时阅读**：接入 FeatureData / AnimNode 注册、改 Slot / Sync、或理解本插件 UE 机制时。  
 > **知识库**：[.Knowledges/00-routing.md](.Knowledges/00-routing.md)  
-> **最后更新**：2026-07-20
+> **最后更新**：2026-07-21
 
 ## 要解决什么
 
@@ -37,7 +37,7 @@ flowchart LR
   Init --> Slot{AnimBP 有镜像 UPROPERTY?}
   Slot -->|是| Ext[External：读写镜像内存]
   Slot -->|否| Own[Owned：FInstancedStruct]
-  Ext --> Ptr[GetFeatureDataPtr / Ref]
+  Ext --> Ptr[GetFeatureDataPtr]
   Own --> Ptr
   Sync[AnimFeatureDataUncooked Sync] --> Mirror[镜像变量]
   Mirror --> Ext
@@ -51,7 +51,7 @@ flowchart LR
 | Sync | 编辑器按 `DefaultFeatureDataTypes` 增删 AnimBP `NewVariables` 镜像 |
 | 镜像名 | 始终 `Struct->GetName()`；Base→Ex 时 Sync/编译自动改类型并 Rename 图内路径 |
 
-**约定**：同继承链只留一份最具体载荷；Register 把 Base/Ex 写入同一 Index；External Base 上再 Register Ex 会拒绝（应改 Default 挂叶子类型）。细节见 [.Knowledges/10-runtime.md](.Knowledges/10-runtime.md)。
+**约定**：同继承链只留一份最具体载荷；Register 把 Base/Ex 写入同一 Index；External Base 上再 Register Ex 会拒绝（应改 Default 挂叶子类型）；Owned 上再 Register 兄弟类型会 Warning 拒绝。细节见 [.Knowledges/10-runtime.md](.Knowledges/10-runtime.md)。
 
 ### FeatureData：使用
 
@@ -60,7 +60,7 @@ flowchart LR
 3. 配置 `DefaultFeatureDataTypes`（构造函数或 Class Defaults）；需要 Fast Path 的类型必须进此列表。  
 4. 编译对应 AnimBP → 出现镜像整包变量。  
 5. AnimBP：转移条件等 → Bind → **Properties** → 展开镜像 → 选字段（Thread Safe Property Access）。  
-6. C++：`GetFeatureDataPtr<T>()` / `GetFeatureDataRef<T>()`（或项目自写的 typed Helper）。
+6. C++：`GetFeatureDataPtr<T>()`（只读）或 `GetFeatureDataPtr<T>(bAutoRegister)`（默认 `false`；`true` 时未命中才 Register，仍可能失败返回 `nullptr`）。
 
 仅运行时 `RegisterFeatureData`、且从未 Sync 镜像 → Owned，AnimBP 不可见。镜像 Sync 细节见 [.Knowledges/20-editor-sync.md](.Knowledges/20-editor-sync.md)。
 
@@ -171,7 +171,7 @@ Ext->UnregisterAnimNodeFunction(FName(TEXT("Cycle")));
 ### 2. `USTRUCT` + `UScriptStruct` 类型擦除
 
 - 玩法数据用 `USTRUCT`，运行时以 `UScriptStruct*` 为键注册。  
-- `T::StaticStruct()` 取得类型元数据；`GetFeatureDataPtr<T>()` 再 `static_cast` 回具体类型。  
+- `T::StaticStruct()` 取得类型元数据；`GetFeatureDataPtr<T>()` / `GetFeatureDataPtr<T>(bAutoRegister)` 再 `static_cast` 回具体类型（无 Ref API；Register 可能失败）。  
 - 镜像变量名：始终 `Struct->GetName()`。DefaultTypes 从 Base 换成 Ex 时，Uncooked Sync 升级镜像类型并 Rename 图内路径。
 
 ### 3. `FInstancedStruct`（StructUtils）

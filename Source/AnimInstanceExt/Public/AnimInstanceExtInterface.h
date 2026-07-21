@@ -34,30 +34,26 @@ public:
 	virtual void UnregisterAnimNodeFunction(FName AnimNodeTag) = 0;
 	virtual void ClearAnimNodeFunctions() = 0;
 
+	/**
+	 * 取得 FeatureData 指针。
+	 * @param bAutoRegister 未命中时是否尝试 RegisterFeatureData；Register 仍可能失败（External 升级拒绝、兄弟冲突等），调用方须容忍 nullptr。
+	 */
 	template <typename T>
-	T* GetFeatureDataPtr()
+	T* GetFeatureDataPtr(bool bAutoRegister = false)
 	{
-		return static_cast<T*>(GetFeatureDataMemory(T::StaticStruct()));
+		UScriptStruct* Struct = T::StaticStruct();
+		void* Memory = GetFeatureDataMemory(Struct);
+		if (!Memory && bAutoRegister)
+		{
+			RegisterFeatureData(Struct);
+			Memory = GetFeatureDataMemory(Struct);
+		}
+		return static_cast<T*>(Memory);
 	}
 
 	template <typename T>
 	const T* GetFeatureDataPtr() const
 	{
 		return static_cast<const T*>(GetFeatureDataMemory(T::StaticStruct()));
-	}
-
-	/** 取得 FeatureData 引用；若尚未注册则 RegisterFeatureData 后再取。 */
-	template <typename T>
-	T& GetFeatureDataRef()
-	{
-		UScriptStruct* Struct = T::StaticStruct();
-		void* Memory = GetFeatureDataMemory(Struct);
-		if (!Memory)
-		{
-			RegisterFeatureData(Struct);
-			Memory = GetFeatureDataMemory(Struct);
-		}
-		checkf(Memory, TEXT("GetFeatureDataRef<%s>: register failed."), Struct ? *Struct->GetName() : TEXT("null"));
-		return *static_cast<T*>(Memory);
 	}
 };

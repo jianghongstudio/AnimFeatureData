@@ -46,7 +46,9 @@
 - `DefaultFeatureDataTypes` → Init 时 Register；需要派生能力时挂**叶子类型**；通常应有镜像 → External。  
 - 仅运行时 `RegisterFeatureData` 可再挂类型；若已有派生槽则 Index 已含 Base，直接忽略。  
 - Owned Base 上再 Register Ex → **原地升级** + Index 写入 Ex。  
-- External Base 上再 Register Ex → **拒绝并报错**（镜像无法原地容纳派生）；应改 Default 挂 Ex。
+- Owned 上再 Register 兄弟/异支类型 → **Warning 拒绝**（同链一份载荷）。  
+- External Base 上再 Register Ex → **拒绝并报错**（镜像无法原地容纳派生）；应改 Default 挂 Ex。  
+- 取址：`GetFeatureDataPtr`（可选 `bAutoRegister`）；无 `GetFeatureDataRef`。
 
 ## 生命周期（基类自管）
 
