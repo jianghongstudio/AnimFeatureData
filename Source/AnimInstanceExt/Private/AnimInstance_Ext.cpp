@@ -45,6 +45,55 @@ void UAnimInstance_Ext::InitFeatureData()
 	}
 }
 
+#if WITH_EDITOR
+void UAnimInstance_Ext::HandleObjectsReinstanced(const TMap<UObject*, UObject*>& OldToNewInstanceMap)
+{
+	// Collect leaf types from the old instance before Super may re-init (EditorPreview).
+	TArray<TObjectPtr<UScriptStruct>> TypesToRestore;
+	const UAnimInstance_Ext* OldExt = nullptr;
+	for (const TPair<UObject*, UObject*>& Pair : OldToNewInstanceMap)
+	{
+		if (Pair.Value == this)
+		{
+			OldExt = Cast<UAnimInstance_Ext>(Pair.Key);
+			break;
+		}
+	}
+	if (OldExt)
+	{
+		TypesToRestore.Reserve(OldExt->FeatureDataSlots.Num());
+		for (const FAnimFeatureDataSlot& Slot : OldExt->FeatureDataSlots)
+		{
+			if (Slot.StructType)
+			{
+				TypesToRestore.Add(Slot.StructType);
+			}
+		}
+	}
+
+	Super::HandleObjectsReinstanced(OldToNewInstanceMap);
+
+	if (!OldExt)
+	{
+		return;
+	}
+
+	// EditorPreview: Super already called InitializeAnimation → InitFeatureData (defaults only).
+	// PIE/Game: Super only refreshes the proxy — Transient slots stay empty and must be rebuilt.
+	const UWorld* World = GetWorld();
+	const bool bDefaultsAlreadyInitialized = World && World->WorldType == EWorldType::EditorPreview;
+	if (!bDefaultsAlreadyInitialized)
+	{
+		InitFeatureData();
+	}
+
+	for (UScriptStruct* Type : TypesToRestore)
+	{
+		RegisterFeatureData(Type);
+	}
+}
+#endif
+
 void UAnimInstance_Ext::BindSlot(FAnimFeatureDataSlot& Slot, UScriptStruct* InStruct)
 {
 	Slot.Reset();

@@ -56,6 +56,7 @@
 |------|------|
 | `NativeInitializeAnimation` | `InitFeatureData()`：清空后按 `DefaultFeatureDataTypes` Register |
 | `NativeUninitializeAnimation` | `ResetFeatureData()` + `ClearAnimNodeFunctions()` |
+| `HandleObjectsReinstanced`（编辑器） | PIE 重编译后重建槽表，并从旧实例恢复已注册叶子类型 |
 
 子类**不要**再手动 Init/Reset FeatureData；只配置 `DefaultFeatureDataTypes`，或在合适时机额外 `RegisterFeatureData` / AnimNode Register。
 

@@ -81,9 +81,14 @@ public:
 	void AnimNode_OnUpdate(const FAnimUpdateContext& Context, const FAnimNodeReference& Node);
 
     
-    virtual void NativeInitializeAnimation() override;
-    virtual void NativeUninitializeAnimation() override;
-    
+	virtual void NativeInitializeAnimation() override;
+	virtual void NativeUninitializeAnimation() override;
+
+#if WITH_EDITOR
+	/** AnimBP 重编译 reinstancing：Transient 槽表不会被拷贝，PIE 也不会走 InitializeAnimation，需重建 FeatureData。 */
+	virtual void HandleObjectsReinstanced(const TMap<UObject*, UObject*>& OldToNewInstanceMap) override;
+#endif
+
 protected:
 	virtual void InitFeatureData();
 	virtual void ResetFeatureData();

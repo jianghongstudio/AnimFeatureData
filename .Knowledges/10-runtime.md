@@ -64,10 +64,17 @@ GetFeatureDataMemory(Requested)
 | 典型来源 | `DefaultFeatureDataTypes` + 已编译镜像 | 仅运行时 Register、无镜像 |
 | 与 AnimBP | 同一块内存，Fast Path 一致 | AnimBP **看不到**（无变量） |
 
+## PIE / AnimBP 重编译（reinstancing）
+
+- `FeatureDataSlots` / `FeatureDataIndex` 为 **Transient**，CPFUO 不会拷到新实例。  
+- PIE 下 `UAnimInstance::HandleObjectsReinstanced` **不**调用 `InitializeAnimation`，因此不会自动 `InitFeatureData`。  
+- `UAnimInstance_Ext::HandleObjectsReinstanced`：从旧实例槽表收集已注册叶子类型 →（非 EditorPreview 时）`InitFeatureData` → 再 `RegisterFeatureData` 恢复运行时类型并重新 Bind（External 指向新类镜像）。  
+- Owned 载荷内容会重置；能再次 `Get` 到指针。AnimNode 回调由子类（如 SM `InitStateMachine`）自行重挂。
+
 ## 指针约定（重要）
 
 - `GetFeatureDataPtr` 返回的指针**仅在本帧 / 本调用栈内使用**。  
-- `ResetFeatureData` / `NativeUninitializeAnimation` 之后不得再解引用旧指针。  
+- `ResetFeatureData` / `NativeUninitializeAnimation` / AnimBP 重编译 reinstancing 之后不得再解引用旧指针。  
 
 ## GC（结构体字段为 UPROPERTY 的前提）
 
@@ -98,3 +105,4 @@ GetFeatureDataMemory(Requested)
 | C++ 与 AnimBP 不一致 | 是否 External；镜像类型是否为最具体类型 |
 | 拒绝升级报错（Error） | 把派生挂进 `DefaultFeatureDataTypes` 并 Sync/编译 |
 | 兄弟注册 Warning | 同链已有另一叶子；改 Default / 注册顺序，只保留最具体类型 |
+| PIE 改 AnimBP 后 ptr null | 确认走 Ext `HandleObjectsReinstanced`；旧槽类型应被重新 Register |
