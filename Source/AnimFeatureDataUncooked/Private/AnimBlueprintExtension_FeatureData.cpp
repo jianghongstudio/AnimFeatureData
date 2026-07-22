@@ -71,7 +71,7 @@ namespace AnimBlueprintExtension_FeatureData_Private
 		return false;
 	}
 
-	/** Find NewVariables index for Ex: exact name, Base-typed mirror, or Base-named mirror. */
+	/** Find NewVariables index for Ex: exact Ex name, or Base-typed mirror (name == MakeMirrorVarName(type)). */
 	static int32 FindUpgradeCandidateIndex(UAnimBlueprint* AnimBlueprint, UScriptStruct* Ex)
 	{
 		const FName ExName = FeatureDataAnimBPAccess::MakeMirrorVarName(Ex);
@@ -99,22 +99,9 @@ namespace AnimBlueprintExtension_FeatureData_Private
 				continue;
 			}
 
-			if (IsSuperOf(VarStruct, Ex))
+			if (IsFeatureDataMirrorVar(VarDesc) && IsSuperOf(VarStruct, Ex))
 			{
 				return Index;
-			}
-
-			if (FeatureDataAnimBPAccess::MakeMirrorVarName(VarStruct) == VarDesc.VarName)
-			{
-				for (UScriptStruct* Super = Cast<UScriptStruct>(Ex->GetSuperStruct());
-					 Super;
-					 Super = Cast<UScriptStruct>(Super->GetSuperStruct()))
-				{
-					if (VarDesc.VarName == FeatureDataAnimBPAccess::MakeMirrorVarName(Super))
-					{
-						return Index;
-					}
-				}
 			}
 		}
 
