@@ -12,10 +12,9 @@ public class AnimInstanceExt : ModuleRules
 			new string[]
 			{
 				"Core",
-				"CoreUObject",
+				"CoreUObject", // FInstancedStruct (ex-StructUtils, inlined since UE 5.5)
 				"Engine",
 				"AnimGraphRuntime",
-				"StructUtils",
 			}
 		);
 
